@@ -441,6 +441,79 @@ mod TestRules {
              AudioView.cues({ before = two, after = two })))
 
     // ══════════════════════════════════════════════════════
+    // 音楽室から漏れてくるピアノ
+    //
+    //   ろうか h                          音楽室 m
+    //   ####################              #####
+    //   #.................E#              #.P.#   E = 音楽室への出口
+    //   ####################              #####   P = ピアノ
+    //
+    // 「音楽室」は名前ではなくピアノの置いてある部屋として引くので、fixture も
+    // ピアノを置くことで音楽室になる。
+    // ══════════════════════════════════════════════════════
+
+    def pianoDoor(): Grid.Cell = { x = 18, y = 1 }
+
+    def hall(): MapDoc.Doc =
+        { version = 1, id = "h", name = "ろうか",
+          rows =
+                 "####################"
+              :: "#..................#"
+              :: "####################"
+              :: Nil,
+          props = Nil,
+          exits = { cell = pianoDoor(), toRoom = "m", entry = { x = 1, y = 1 } } :: Nil,
+          soul = None }
+
+    def musicRoom(): MapDoc.Doc =
+        { version = 1, id = "m", name = "おんがくしつ",
+          rows = "#####" :: "#...#" :: "#####" :: Nil,
+          props = { kind = "piano", cell = { x = 2, y = 1 } } :: Nil,
+          exits = Nil,
+          soul = None }
+
+    /// ろうかの x に立って歩き出した直後。
+    def atHall(x: Int32): World.World =
+        World.confirm(World.initial({
+            game = { startRoom = "h", start = { x = x, y = 1 }, opening = Nil
+                     | GameDoc.defaults() },
+            rooms = hall() :: musicRoom() :: Nil,
+            kind = KindDoc.defaults(), theme = ThemeDoc.defaults(), floor = FloorDoc.defaults(),
+            sprites = PxSpriteDoc.empty(), terrain = TerrainDoc.defaults(),
+            sfxTune = neutralTune() }))
+
+    @Test
+    def testPianoIsHeardOnlyNearTheDoor(): Unit \ Assert =
+        // 聞こえ出す境目は World.pianoHearing()（数のリテラルでなく規則から導く）。
+        // 1 マス外では聞こえず、境目に入った拍から聞こえる。
+        let outside = atHall(pianoDoor()#x - World.pianoHearing() - 1);
+        let inside = World.stepOnce(Dir4.Right, outside);
+        Assert.assertEq(expected = (false, true),
+            (World.pianoHeard(outside), World.pianoHeard(inside)))
+
+    @Test
+    def testMoonlightStartsOnceWhenComingIntoEarshot(): Unit \ Assert =
+        // 月光は聞こえ出した拍に 1 度だけ流す（繰り返す音なので、以後の一歩では鳴らさない）。
+        let outside = atHall(pianoDoor()#x - World.pianoHearing() - 1);
+        let entered = World.stepOnce(Dir4.Right, outside);
+        let further = World.stepOnce(Dir4.Right, entered);
+        Assert.assertEq(expected = (true, false),
+            (List.memberOf("moonlight", AudioView.cues({ before = outside, after = entered })),
+             List.memberOf("moonlight", AudioView.cues({ before = entered, after = further }))))
+
+    @Test
+    def testEnteringTheMusicRoomSlamsAndStopsTheMusic(): Unit \ Assert =
+        // 扉をくぐった拍に鍵盤が叩きつけられ、月光は止まる
+        // （止めるのは Controls.applyPiano — ここでは「もう聞こえていない」ことを見る）。
+        let before = atHall(pianoDoor()#x - 1);
+        let after = World.stepOnce(Dir4.Right, before);
+        Assert.assertEq(expected = (true, true, false, false),
+            (World.pianoHeard(before),
+             List.memberOf("slam", AudioView.cues({ before = before, after = after })),
+             World.pianoHeard(after),
+             List.memberOf("moonlight", AudioView.cues({ before = before, after = after }))))
+
+    // ══════════════════════════════════════════════════════
     // 表示中の Doc(Studio のバッジ)
     // ══════════════════════════════════════════════════════
 

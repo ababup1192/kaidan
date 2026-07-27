@@ -5,7 +5,19 @@ mod AudioView {
 
     /// 前後の World から鳴らす音を並べる（App.withAudio に渡す唯一の入口）。
     pub def cues(worlds: { before = World.World, after = World.World }): List[String] =
-        List.append(footstep(worlds), List.append(torchClick(worlds), clockTick(worlds)))
+        List.append(footstep(worlds),
+            List.append(torchClick(worlds),
+                List.append(clockTick(worlds), piano(worlds))))
+
+    /// 音楽室のピアノ。入口へ近づいた拍に月光が流れ出し（moonlight は繰り返す音）、
+    /// 扉をくぐった拍に鍵盤を叩きつける音が鳴る。
+    /// **止めるのはここではない** — 鳴らす名前しか返せない口なので、
+    /// 流れているかどうかは World が持ち、止めるのは Controls.applyPiano が受け持つ。
+    def piano(worlds: { before = World.World, after = World.World }): List[String] =
+        let began = World.pianoHeard(worlds#after) and not World.pianoHeard(worlds#before);
+        let entered = World.hasPiano(worlds#after#map) and not World.hasPiano(worlds#before#map);
+        List.append(if (began) "moonlight" :: Nil else Nil,
+                    if (entered) "slam" :: Nil else Nil)
 
     /// 足音。1 歩ぶん進んだ拍だけ鳴らし、歩数の偶奇で 2 種を交互に使う。
     /// **左足と右足**のつもりで分けている — 同じ音が続くと足音でなく機械の音に聞こえる。

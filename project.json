@@ -52,6 +52,16 @@
       "name": "click",
       "path": "assets/sfx/click.wav",
       "looping": false
+    },
+    {
+      "name": "moonlight",
+      "path": "assets/sfx/moonlight.wav",
+      "looping": true
+    },
+    {
+      "name": "slam",
+      "path": "assets/sfx/slam.wav",
+      "looping": false
     }
   ],
   "editor": {
@@ -104,6 +114,13 @@
         "title": "手触り（移動速度・闇の濃さ・手燭・人魂・文字送り）",
         "schema": "assets/kind.schema.json",
         "role": "tuning"
+      },
+      {
+        "id": "music",
+        "pattern": "assets/kaidan.music.json",
+        "title": "音楽室のピアノ（月光の音符・速さ・音色）",
+        "schema": "assets/music.schema.json",
+        "role": "material"
       },
       {
         "id": "sfxtune",

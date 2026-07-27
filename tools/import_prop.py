@@ -70,6 +70,8 @@ def main():
     ap.add_argument('--keys', default=' '.join(WOOD_KEYS))
     ap.add_argument('--art-height', type=int, default=0,
                     help='絵をこの高さへ縮める（既定は枠の高さ）。切り出して使うときに指定する')
+    ap.add_argument('--pick', type=int, default=-1,
+                    help='絵が横に並んでいるとき、左から何番目を使うか（0 から）')
     ap.add_argument('--crop', default='',
                     help='縮小後の格子から切り出す範囲 x0,y0,x1,y1（端を含む）')
     ap.add_argument('--hollow', default='',
@@ -77,6 +79,7 @@ def main():
     ap.add_argument('--erase-hands', action='store_true')
     ap.add_argument('--clean-dial', action='store_true',
                     help='文字盤の内側のまだら（縮小で濁った画素）を文字盤の色でならす')
+    ap.add_argument('--frame', default='idle', help='差し替えるコマの名前（既定 idle）')
     ap.add_argument('--dry', action='store_true')
     args = ap.parse_args()
 
@@ -85,8 +88,25 @@ def main():
     a = a.copy()
     a[..., 3] = np.where(fg, 255, 0)
     ys = np.where(fg.any(axis=1))[0]
+    if args.pick >= 0:                      # 横に並んだ絵から 1 つ選ぶ
+        prof = fg.any(axis=0)
+        (cols, start) = ([], None)
+        for (i, v) in enumerate(prof):
+            if v and start is None:
+                start = i
+            if not v and start is not None:
+                cols.append((start, i - 1)); start = None
+        if start is not None:
+            cols.append((start, len(prof) - 1))
+        (x0, x1) = cols[args.pick]
+        fg = fg.copy()
+        fg[:, :x0] = False
+        fg[:, x1 + 1:] = False
+        ys = np.where(fg.any(axis=1))[0]
     xs = np.where(fg.any(axis=0))[0]
     art = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    art = art.copy()
+    art[..., 3] = np.where(fg[ys.min():ys.max() + 1, xs.min():xs.max() + 1], 255, 0)
     (rgb, alpha) = shrink(art, art.shape[0] / (args.art_height or args.height))
     if args.hollow:
         (hx0, hx1, hy0) = [int(v) for v in args.hollow.split(',')]
@@ -155,14 +175,15 @@ def main():
             if c != '.':
                 p[x, y] = tuple(int(round(v)) for v in pal[inv[c]]) + (255,)
     im.alpha_composite(px.resize((args.width * Z, args.height * Z), Image.NEAREST))
-    im.save(os.path.join(DEBUG, f'{args.name}_import.png'))
-    print(f'{args.name} {args.width}×{args.height} → debug/{args.name}_import.png')
+    im.save(os.path.join(DEBUG, f'{args.name}_{args.frame}_import.png'))
+    print(f'{args.name}/{args.frame} {args.width}×{args.height}'
+          f' → debug/{args.name}_{args.frame}_import.png')
     for r in rows:
         print('  ' + r)
     if args.dry:
         return
     doc = json.load(open(SPRITE))
-    doc['sprites'][args.name]['frames']['idle'] = rows
+    doc['sprites'][args.name]['frames'][args.frame] = rows
     json.dump(doc, open(SPRITE, 'w'), ensure_ascii=False, indent=1)
     print(f'assets/kaidan.sprite.json の {args.name} を差し替えた')
 

@@ -1,0 +1,119 @@
+{
+ "//": "kaidan.music.json の形の宣言（Studio の sections 方言）。音楽室から漏れてくるピアノの楽譜。音符と音色のつまみだけを置き、波形は MusicBake が計算で組み立てる（波形素材は持たない）。焼くのは make music。",
+ "version": 1,
+ "sections": {
+  "sampleRate": {
+   "kind": "field",
+   "type": "int",
+   "label": "1 秒あたりのサンプル数（低いほど遠くでくぐもって聞こえる）",
+   "order": 1,
+   "min": 8000,
+   "max": 48000,
+   "default": 11025
+  },
+  "bpm": {
+   "kind": "field",
+   "type": "float",
+   "label": "速さ（1 分あたりの拍。遅いほど重い）",
+   "order": 2,
+   "min": 20,
+   "max": 240,
+   "default": 60.0
+  },
+  "volume": {
+   "kind": "field",
+   "type": "float",
+   "label": "全体の大きさ",
+   "order": 3,
+   "min": 0,
+   "max": 1,
+   "default": 0.55
+  },
+  "tunes": {
+   "kind": "map",
+   "label": "曲（moonlight=月光・繰り返す / slam=鍵盤の叩きつけ）",
+   "order": 4,
+   "values": {
+    "kind": "object",
+    "fields": {
+     "looping": {
+      "kind": "field",
+      "type": "bool",
+      "label": "繰り返して鳴らすか（project.json の sounds と合わせる）",
+      "order": 1
+     },
+     "decay": {
+      "kind": "field",
+      "type": "float",
+      "label": "1 音が消えるまでの速さ（小さいほど長く響く）",
+      "order": 2,
+      "min": 0.05,
+      "max": 8,
+      "default": 1.05
+     },
+     "bright": {
+      "kind": "field",
+      "type": "float",
+      "label": "倍音の強さ（0 で丸い音、大きいほど硬い音）",
+      "order": 3,
+      "min": 0,
+      "max": 1,
+      "default": 0.42
+     },
+     "peak": {
+      "kind": "field",
+      "type": "float",
+      "label": "仕上げの最大振幅",
+      "order": 4,
+      "min": 0,
+      "max": 1,
+      "default": 0.72
+     },
+     "notes": {
+      "kind": "list",
+      "label": "音符（at/len は拍、midi は高さ 60=中央のド）",
+      "order": 5,
+      "fields": {
+       "at": {
+        "kind": "field",
+        "type": "float",
+        "label": "鳴り出す拍",
+        "order": 1,
+        "min": 0,
+        "max": 256,
+        "default": 0.0
+       },
+       "len": {
+        "kind": "field",
+        "type": "float",
+        "label": "響いている長さ（拍）",
+        "order": 2,
+        "min": 0.05,
+        "max": 64,
+        "default": 1.0
+       },
+       "midi": {
+        "kind": "field",
+        "type": "float",
+        "label": "音の高さ（60 = 中央のド。半音で 1）",
+        "order": 3,
+        "min": 12,
+        "max": 108,
+        "default": 60.0
+       },
+       "gain": {
+        "kind": "field",
+        "type": "float",
+        "label": "その 1 音の強さ",
+        "order": 4,
+        "min": 0,
+        "max": 1,
+        "default": 0.5
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

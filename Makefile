@@ -5,6 +5,8 @@
 #   make check  … 型検査だけ走らせる（一番速い確認）
 #   make bake   … ギャラリー PNG を焼く（決定的。先に palette を作り直す）
 #   make palette … Studio 用の色の写し(assets/kaidan.palette.json)を作り直す
+#   make music  … 音楽室のピアノ(月光・鍵盤の叩きつけ)を楽譜から焼く
+#                 (assets/kaidan.music.json → assets/sfx/moonlight.wav / slam.wav)
 #   make lint-font … 画面に出す字がフォントで描けるか検査する（空のグリフを見張る）
 #   make analyze-sfx … 録音素材（assets/sfx/source/）を分析して音の記述
 #                      (assets/kaidan.sfx.json) を作り直す（要 numpy・ffmpeg）
@@ -20,7 +22,7 @@
 ENGINE ?= /Users/abab/Desktop/flix_game_engine
 FLIX   := $(ENGINE)/bin/flix
 
-.PHONY: run debug test build check bake gallery-sounds bake-server bench golden atelier-preview font-candidates palette lint-font analyze-sfx
+.PHONY: run debug test build check bake music gallery-sounds bake-server bench golden atelier-preview font-candidates palette lint-font analyze-sfx
 
 run:
 	$(FLIX) run
@@ -44,6 +46,12 @@ lint-font:
 # WAV へ焼くのは Flix 側（make bake の SfxBake）で、こちらは分析だけ。
 analyze-sfx:
 	/opt/homebrew/bin/python3 tools/sfx-analyze.py
+
+# 音楽室から漏れてくるピアノ（月光・鍵盤の叩きつけ）を楽譜から焼く。
+# 効果音（SfxBake）と分けてある — こちらは十万サンプルあって焼くのに数秒かかるので、
+# つまみを触るたびに焼き直す SfxBake の道には乗せない。
+music:
+	JAVA_TOOL_OPTIONS="-Djava.awt.headless=true" $(FLIX) run --entrypoint MusicBake.all
 
 palette:
 	JAVA_TOOL_OPTIONS="-Djava.awt.headless=true" $(FLIX) run --entrypoint Palette.write

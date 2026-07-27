@@ -26,7 +26,8 @@ def main(): Unit \ IO =
                     checked_ecast(Controls.step(f, w))
                         |> (w1 -> checked_ecast(Controls.confirm(f, w1)))
                         |> (w2 -> checked_ecast(Controls.applySfxTune(w2)))
-                        |> (w3 -> ActiveDocs.step(World.activeDocs(w3), w3)),
+                        |> (w3 -> checked_ecast(Controls.applyPiano(w3)))
+                        |> (w4 -> ActiveDocs.step(World.activeDocs(w4), w4)),
                 view = (ctx, w) -> checked_ecast(View.frame(ctx, w)),
                 // 保存即反映で読み直す Doc たち（各 1 本の watchFile に展開される）。
                 // 部屋はファイルの数だけ並ぶので、表は Controls が組む。

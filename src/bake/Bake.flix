@@ -1,6 +1,6 @@
 // Bake — ゲーム画面を画面なしで PNG に焼く（golden 比較用と、アトリエ候補のプレビュー用）。
 // 実行: flix run --entrypoint Bake.all
-//         → gallery/title・walk・pit・fallen・clock・classroom・soul.png
+//         → gallery/title・walk・fallen・clock・classroom・chem・soul.png
 //       flix run --entrypoint Bake.atelier → debug/atelier/*.png（golden の外）
 // 場面の作り方は 2 通りを使い分ける:
 //   - 女の子の動き（歩く・穴に落ちる）は World の規則（step / stepOnce）で作る
@@ -101,6 +101,12 @@ mod Bake {
         // 音楽室: グランドピアノを正面から見上げる（作曲家の肖像画も画に入る）。
         let music = shoot(cfg, fonts, texInfo, ctx,
             inRoomAt("musicroom", { x = 13, y = 11 }, Dir4.Up, playing), "music");
+        // 化学室: 画面に収まらない部屋。実験台の列の真ん中に立ち、カメラが追った画。
+        let chem = shoot(cfg, fonts, texInfo, ctx,
+            inRoomAt("chemroom", { x = 20, y = 12 }, Dir4.Up, playing), "chem");
+        // 化学室の奥: 薬品棚と人体模型が並ぶ角（カメラが端で止まることの確認も兼ねる）。
+        let chemBack = shoot(cfg, fonts, texInfo, ctx,
+            inRoomAt("chemroom", { x = 35, y = 4 }, Dir4.Up, playing), "chem2");
         // 人魂の言葉: 真横に立って話しかけ、言葉を出し切ったところ。
         let facingSoul = inSoulRoom(playing, -1, 0, Dir4.Right);
         let heard = settle(World.confirm(facingSoul));
@@ -108,7 +114,8 @@ mod Bake {
         // 女の子の返し: 人魂の言葉を送り切った拍に出る（はじめて聞いたときだけ）。
         let reply = shoot(cfg, fonts, texInfo, ctx, settle(World.confirm(heard)), "reply");
         title :: wake :: opening :: walk :: found :: torch :: stairs :: fallen :: clock
-            :: upstairs :: classroom :: classroom2 :: music :: soul :: reply :: Nil
+            :: upstairs :: classroom :: classroom2 :: music :: chem :: chemBack
+            :: soul :: reply :: Nil
 
     /// 人魂の居る部屋へ移り、人魂から (dx, dy) ずれたマスに立って facing を向く。
     /// 人魂の居る部屋が無ければそのまま（fail-open）。
@@ -213,6 +220,7 @@ mod Bake {
             :: ("classroom", inSoulRoom(playing, 0, 3, Dir4.Up))
             :: ("classroom2", inRoomAt("classroom2", { x = 9, y = 11 }, Dir4.Up, playing))
             :: ("musicroom", inRoomAt("musicroom", { x = 13, y = 11 }, Dir4.Up, playing))
+            :: ("chemroom", inRoomAt("chemroom", { x = 20, y = 12 }, Dir4.Up, playing))
             :: Nil;
         scenes |> List.forEach(entry -> {
             let (name, w) = entry;

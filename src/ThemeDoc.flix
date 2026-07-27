@@ -10,7 +10,8 @@ mod ThemeDoc {
     /// hair / skin / dress / ribbon = 女の子のドット絵の色、board = 黒板の面、
     /// deskTop / deskPipe = 児童机の天板の橙と脚の青灰（明暗はここから導く）、
     /// podiumTop / podiumFrame = 教卓の天板の木と黒い枠（白い面は paper から導く）、
-    /// soul = 人魂の青白い光、blood = 人魂の言葉の赤（フチはここから暗くして導く）、
+    /// soul = 人魂の炎の芯（青白い光。灯りにも使う）、soulFlame = 炎の縁の濃い青、
+    /// blood = 人魂の言葉の赤（フチはここから暗くして導く）、
     /// titleVeil / fallenVeil = 表紙・落下画面の幕の暗さ（0〜1）。
     pub type alias Doc = {
         version = Int32,
@@ -32,6 +33,7 @@ mod ThemeDoc {
         deskPipe = Color,
         podiumTop = Color,
         podiumFrame = Color,
+        soulFlame = Color,
         water = Color,
         plant = Color,
         soul = Color,
@@ -65,6 +67,7 @@ mod ThemeDoc {
           ribbon = rgb(0.639216, 0.231373, 0.231373),   // #a33b3b
           deskTop = rgb(0.937255, 0.650980, 0.176471),   // #efa62d
           deskPipe = rgb(0.227451, 0.243137, 0.321569),   // #3a3e52
+          soulFlame = rgb(0.098039, 0.333333, 0.976471),   // #1955f9
           podiumTop = rgb(0.917647, 0.670588, 0.368627),   // #eaab5e
           podiumFrame = rgb(0.235294, 0.196078, 0.164706),   // #3c322a
           board  = rgb(0.149020, 0.200000, 0.164706),   // #26332a
@@ -102,6 +105,7 @@ mod ThemeDoc {
           deskPipe = colorOr(d#deskPipe, "deskPipe", root),
           podiumTop = colorOr(d#podiumTop, "podiumTop", root),
           podiumFrame = colorOr(d#podiumFrame, "podiumFrame", root),
+          soulFlame = colorOr(d#soulFlame, "soulFlame", root),
           water  = colorOr(d#water, "water", root),
           plant  = colorOr(d#plant, "plant", root),
           soul   = colorOr(d#soul, "soul", root),
@@ -163,6 +167,12 @@ mod ThemeDoc {
             case "shoe"       => doc#ribbon
             case "shoeShade"  => darken(doc#ribbon, 0.35)
             case "ink"        => doc#ink
+            // 床板のディザ。板の上を明るく・下を暗く網掛けして、平らな面に丸みを出す。
+            case "floorLit"    => lighten(doc#floor, 0.10)
+            case "floorDim"    => darken(doc#floor, 0.16)
+            // 板壁のざらつき。線を引かず、市松に置いた粒の明暗だけで質感を出す。
+            case "wallGrit"    => darken(doc#wall, 0.22)
+            case "wallGritLit" => lighten(doc#wall, 0.12)
             case "frame"      => lighten(doc#floor, 0.15)
             case "frameShade" => darken(doc#floor, 0.42)
             case "board"      => doc#board
@@ -183,9 +193,13 @@ mod ThemeDoc {
             case "podiumPanel"      => lighten(doc#paper, 0.55)
             case "podiumPanelShade" => darken(doc#paper, 0.28)
             case "chalk"      => darken(doc#paper, 0.10)
-            // 人魂は「暗い中でぼんやり」が怖い。芯だけテーマ色にして、胴は暗く落とす。
-            case "soul"       => darken(doc#soul, 0.42)
-            case "soulCore"   => darken(doc#soul, 0.12)
+            // 人魂の炎は縁が濃い青・芯が青白い。あいだの 2 段は縁と芯の混ぜで導く
+            // （明度だけ動かすと青が濁って、燃えている色に見えない）。
+            case "soulEdge"   => darken(doc#soulFlame, 0.30)
+            case "soulFlame"  => doc#soulFlame
+            case "soulMid"    => blend(doc#soulFlame, doc#soul, 0.45)
+            case "soulGlow"   => blend(doc#soulFlame, doc#soul, 0.75)
+            case "soulCore"   => doc#soul
             case "dial"       => darken(doc#paper, 0.18)
             case "glass"      => darken(doc#wall, 0.35)
             case "canvas"     => darken(doc#paper, 0.45)

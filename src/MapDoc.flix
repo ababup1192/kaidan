@@ -13,7 +13,8 @@ mod MapDoc {
     ///                 "blackboard" "blackboard2"（黒板。板書ちがい）/ "staffboard"（五線譜の黒板）/
     ///                 "portraitA" "portraitB"（作曲家の肖像画）
     ///   階段:         "stairs"（上り）/ "stairsDown"（下り）。踏めるマスで、移るのは出口の役目
-    ///   床に置く物:   "desk"（児童の机）/ "chair"（椅子）/ "podium"（教卓）/
+    ///   床に置く物:   "desk"（児童の机）/ "chair"（椅子）/ "pianoChair"（ピアノの黒い椅子）/
+    ///                 "podium"（教卓）/
     ///                 "shelf"（ランドセルの棚。上の水槽で小魚が泳ぐ）/ "vase"（花瓶）/
     ///                 "piano"（グランドピアノ）。どれも通れない
     ///   拾える物:     "torch"（懐中電灯。踏んだマスで拾い、以後は手に持つ）

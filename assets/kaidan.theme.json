@@ -1,6 +1,6 @@
 {
  "version": 1,
- "note": "画面の色票と幕の暗さ。いじると何が変わるか: dark=光の届かない闇、floor=床板の木目、wall=板壁、pit=穴の底、candle=灯りの暖色（掛け時計の真鍮・画面の文言）、torch=懐中電灯の光の色（レンズの色はここから導く）、torchShell=懐中電灯の本体の赤（先の黒い筒はここから導く）、paper/ink=文字、hair/skin/dress/ribbon=女の子のドット絵の色、board=黒板の面、deskTop/deskPipe=児童机の天板の橙と脚の青灰（明暗は導く）、podiumTop/podiumFrame=教卓の天板の木と黒い枠（白い面は paper から導く）、water=水槽の水（深み・照り・水草はここから導く）、plant=草木の緑（鉢植えの葉・水草・地球儀の陸）、soul=人魂の青白い光、blood=人魂の言葉の赤（字の面の色。内フチ・外フチはここから暗くして導く）、titleVeil/fallenVeil=表紙と落下画面にかぶせる幕の濃さ（0=素通し、1=真っ暗）。派生色（木目の筋・板壁の上端・穴のふち・髪のつや）はコードで導くので、ここには基準色だけ置く。各欄の意味は theme.schema.json の label に。",
+ "note": "画面の色票と幕の暗さ。いじると何が変わるか: dark=光の届かない闇、floor=床板の木目、wall=板壁、pit=穴の底、candle=灯りの暖色（掛け時計の真鍮・画面の文言）、torch=懐中電灯の光の色（レンズの色はここから導く）、torchShell=懐中電灯の本体の赤（先の黒い筒はここから導く）、paper/ink=文字、hair/skin/dress/ribbon=女の子のドット絵の色、board=黒板の面、deskTop/deskPipe=児童机の天板の橙と脚の青灰（明暗は導く）、podiumTop/podiumFrame=教卓の天板の木と黒い枠（白い面は paper から導く）、water=水槽の水（深み・照り・水草はここから導く）、plant=草木の緑（鉢植えの葉・水草・地球儀の陸）、soul=人魂の炎の芯（青白い光。灯りにも使う）、soulFlame=炎の縁の濃い青、blood=人魂の言葉の赤（字の面の色。内フチ・外フチはここから暗くして導く）、titleVeil/fallenVeil=表紙と落下画面にかぶせる幕の濃さ（0=素通し、1=真っ暗）。派生色（木目の筋・板壁の上端・穴のふち・髪のつや）はコードで導くので、ここには基準色だけ置く。各欄の意味は theme.schema.json の label に。",
  "dark": "#08070c",
  "floor": "#6b4a2e",
  "wall": "#4a3728",
@@ -17,11 +17,12 @@
  "water": "#2f6a70",
  "plant": "#4a7840",
  "board": "#26332a",
- "deskTop": "#efa62d",
+ "deskTop": "#b77f2d",
  "deskPipe": "#3a3e52",
  "podiumTop": "#eaab5e",
  "podiumFrame": "#3c322a",
- "soul": "#a8e0ff",
+ "soul": "#bcfaff",
+ "soulFlame": "#1955f9",
  "blood": "#8a0303",
  "titleVeil": 0.4,
  "fallenVeil": 0.7

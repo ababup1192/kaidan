@@ -9,9 +9,11 @@ mod Rooms {
             :: "assets/hall2.map.json"
             :: "assets/hall3.map.json"
             :: "assets/hall4.map.json"
+            :: "assets/hall5.map.json"
             :: "assets/classroom.map.json"
             :: "assets/classroom2.map.json"
             :: "assets/musicroom.map.json"
+            :: "assets/chemroom.map.json"
             :: Nil
 
     /// id で 1 枚を引く。id が無ければ None（呼び側が「移らない」に倒す）。

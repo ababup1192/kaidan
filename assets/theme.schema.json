@@ -125,14 +125,14 @@
    "kind": "field",
    "type": "color",
    "label": "人魂の言葉の赤（字の面。フチは暗くして導く）",
-   "order": 18,
+   "order": 19,
    "required": true
   },
   "titleVeil": {
    "kind": "field",
    "type": "float",
    "label": "表紙の幕の暗さ（0 = 素通し、1 = 真っ暗）",
-   "order": 19,
+   "order": 20,
    "min": 0,
    "max": 1,
    "default": 0.55
@@ -141,7 +141,7 @@
    "kind": "field",
    "type": "float",
    "label": "落下画面の幕の暗さ（0 = 素通し、1 = 真っ暗）",
-   "order": 20,
+   "order": 21,
    "min": 0,
    "max": 1,
    "default": 0.7
@@ -172,6 +172,13 @@
    "type": "color",
    "label": "教卓の枠（黒）",
    "order": 16,
+   "required": true
+  },
+  "soulFlame": {
+   "kind": "field",
+   "type": "color",
+   "label": "人魂の炎の縁（濃い青）",
+   "order": 18,
    "required": true
   }
  }

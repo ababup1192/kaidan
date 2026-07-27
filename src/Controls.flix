@@ -79,6 +79,17 @@ mod Controls {
         });
         rebakeIfShapeChanged(w)
 
+    /// 毎フレームのシステム: 音楽室のピアノを止める。
+    /// 鳴らし始めるのは AudioView（前後の World から導く）で、こちらは止める側だけ —
+    /// 「鳴らす音の名前を並べる」口には止める手段が無く、繰り返す音は自分では終わらないため。
+    /// 聞こえない間は毎フレーム止めに行く（止まっている音を止めるのは何も起こらない）。
+    pub def applyPiano(w: World.World): World.World \ GameEngine.Audio =
+        if (World.pianoHeard(w)) w
+        else {
+            GameEngine.Audio.stopAudio("moonlight");
+            w
+        }
+
     /// 音を作り替えるつまみが変わっていたら、焼き直して実機に読み直させる。
     /// 出発点（sfxBaked = ""）でも 1 度走らせる — 起動時に Doc とファイルがずれていても
     /// 鳴る音が Doc に従う。焼くのは 4 音で 1 秒ほどなので、変わった拍だけなら手触りを損なわない。

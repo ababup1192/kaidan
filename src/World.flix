@@ -193,19 +193,35 @@ mod World {
     /// Doc でなくここで決める。
     pub def blockedByProp(cell: Grid.Cell, w: World): Bool =
         w#map#props |> List.exists(p ->
-            p#cell#y == cell#y
+            cell#y <= p#cell#y and cell#y >= p#cell#y - blockRise(p#kind)
                 and Int32.abs(cell#x - p#cell#x) <= blockSpan(p#kind))
 
     /// 置く物が足を止める幅（中心のマスから左右に何マスぶんか。-1 = 通れる）。
     /// 絵が 1 マスより広い物（ロッカー・棚・ピアノ）は、見えている胴のぶんだけ止める
     /// — 絵の中を通り抜けられると、置いてあるのではなく描いてあるだけに見える。
+    /// 置く物が足を止める高さ（置いたマスから上へ何マスぶんか。0 = 足元の 1 行だけ）。
+    /// 絵が背高い物は、天板や胴の見えているところも通れないようにする
+    /// — 実験台の天板の上を歩けると、置いてあるのではなく描いてあるだけに見える。
+    def blockRise(kind: String): Int32 =
+        match kind {
+            case "bench"    => 2      // 実験台は 56px（天板が 2 マスぶん上に出る）
+            case "piano"    => 2      // グランドピアノは 62px
+            case "chemShelf" => 1     // 薬品棚は 30px
+            case "cabinet"  => 0      // 棚は 24px（上に物が載るぶんは通れてよい）
+            case _          => 0
+        }
+
     def blockSpan(kind: String): Int32 =
         match kind {
             case "desk"   => 0
             case "chair"  => 0
+            case "pianoChair" => 0
             case "vase"   => 0
             case "podium" => 1
             case "cabinet" => 1
+            case "bench"    => 4
+            case "chemShelf" => 1
+            case "anatomy"  => 0
             case "piano"  => 2
             case _        => -1
         }
@@ -224,6 +240,38 @@ mod World {
     /// いま言葉が出ているか（出ている間は女の子も人魂も動かない）。
     pub def talking(w: World): Bool =
         UiDialog.isOpen(w#dialog)
+
+    // ── 音楽室から漏れてくるピアノ ──
+    //
+    // 誰も居ないはずの音楽室から月光が聞こえ、扉を開けた瞬間に鍵盤を叩きつけて止む。
+    // 「音楽室」は名前ではなく**ピアノの置いてある部屋**として引く（部屋の id を
+    // コードに焼かない — 部屋を増やしても足す所が無い）。
+
+    /// ピアノの置いてある部屋か。
+    pub def hasPiano(room: MapDoc.Doc): Bool =
+        List.exists(p -> p#kind == "piano", room#props)
+
+    /// ピアノの音が聞こえ出す距離（入口のマスから何マスぶん歩いた所か）。
+    pub def pianoHearing(): Int32 = 10
+
+    /// いま居る部屋から、ピアノの部屋へ通じる出口のマス（無ければ None）。
+    def pianoDoorOf(w: World): Option[Grid.Cell] =
+        w#map#exits
+            |> List.filter(e -> Rooms.byId(w#rooms, e#toRoom)
+                                    |> Option.map(hasPiano) |> Option.getWithDefault(false))
+            |> List.map(e -> e#cell)
+            |> List.head
+
+    /// いま月光が流れているか。ピアノの部屋の入口に近づいた廊下にいる間だけ流れ、
+    /// 部屋そのものに入った拍で止まる（止まる拍に鍵盤が叩きつけられる）。
+    /// 表紙と落下の幕では鳴らさない。
+    pub def pianoHeard(w: World): Bool =
+        w#phase == Phase.Play and not hasPiano(w#map)
+            and (match pianoDoorOf(w) {
+                case None       => false
+                case Some(door) =>
+                    Int32.abs(door#x - w#girl#x) + Int32.abs(door#y - w#girl#y) <= pianoHearing()
+            })
 
     // ── 誰の声か（字と色を分ける唯一の手がかり） ──
 

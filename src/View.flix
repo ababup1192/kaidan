@@ -37,6 +37,7 @@ mod View {
                darkness(w#theme)
             :: floor(w)
             :: terrain(w)
+            :: floorDither(w)
             :: wallGrain(w)
             :: props(w)
             :: girl(w)
@@ -49,11 +50,43 @@ mod View {
 
     // ── 盤の位置合わせ（小さな間取りでも画面の真ん中に来る） ──
 
-    /// 盤の左上の画面座標。design の真ん中に盤全体を置く。
+    /// 盤の左上の画面座標。画面に収まる部屋は真ん中に置き、収まらない部屋は
+    /// 主人公を画面の中心に置いて追いかける（端では止めて、盤の外の闇を見せない）。
+    /// 追うのは軸ごとに決める — 横に長い部屋では横だけ動き、縦は真ん中のままになる。
+    /// 位置は 1px の升目に載せる（半端な位置だとドット絵の輪郭がにじむ）。
     def boardOrigin(w: World.World): Vec2.Vec2 =
         let t = World.tileSize();
-        { x = (World.width() - Int32.toFloat64(MapDoc.cols(w#map)) * t) / 2.0,
-          y = (World.height() - Int32.toFloat64(MapDoc.rowCount(w#map)) * t) / 2.0 }
+        let boardW = Int32.toFloat64(MapDoc.cols(w#map)) * t;
+        let boardH = Int32.toFloat64(MapDoc.rowCount(w#map)) * t;
+        let girl = girlBoardCenter(w);
+        { x = Float64.round(axisOrigin(World.width(), boardW, girl#x)),
+          y = Float64.round(axisOrigin(World.height(), boardH, girl#y)) }
+
+    /// 1 軸ぶんの盤の置き場所。screen = 画面の幅、board = 盤の幅、at = 主人公の位置（盤の中）。
+    def axisOrigin(screen: Float64, board: Float64, at: Float64): Float64 =
+        if (board <= screen) (screen - board) / 2.0
+        else Float64.max(screen - board, Float64.min(0.0, screen / 2.0 - at))
+
+    /// 主人公の中心（盤の中の座標。画面の位置合わせを使わないので boardOrigin から呼べる）。
+    def girlBoardCenter(w: World.World): Vec2.Vec2 =
+        let t = World.tileSize();
+        let f = Float64.max(0.0, Float64.min(1.0, w#moveT));
+        let x = Int32.toFloat64(w#prev#x) + (Int32.toFloat64(w#girl#x) - Int32.toFloat64(w#prev#x)) * f;
+        let y = Int32.toFloat64(w#prev#y) + (Int32.toFloat64(w#girl#y) - Int32.toFloat64(w#prev#y)) * f;
+        { x = (x + 0.5) * t, y = (y + 0.5) * t }
+
+    /// 重なり順の帯。行ごとに 1 段ずつ z を刻むが、闇の幕（zVeil）の手前で刻みを止める。
+    /// 行数がそのまま段数だと、行の多い部屋（化学室は 20 行）で一番手前の行が幕を越え、
+    /// そこに立った女の子や物だけ幕の上に出て明るく見えてしまう。
+    /// 刻みを止めても盤の上端〜下端の対応は変えないので、奥行きの順序は保たれる
+    /// （足りない段は近い行どうしが同じ数を共有する）。
+    def depthBand(w: World.World): Depth.Band =
+        let t = World.tileSize();
+        let rows = MapDoc.rowCount(w#map);
+        let steps = Int32.min(Int32.max(1, rows), zVeil() - zGirlBand() - 2);
+        { back = zGirlBand(), front = zGirlBand() + steps,
+          top = boardOrigin(w)#y,
+          bottom = boardOrigin(w)#y + Int32.toFloat64(Int32.max(1, rows)) * t }
 
     /// cell の中心の画面座標（盤の位置合わせ込み）。
     def cellCenter(w: World.World, cell: Grid.Cell): Vec2.Vec2 =
@@ -85,6 +118,19 @@ mod View {
         // （見える画素は同じなのに 1 秒あたりのコマ数だけ落ちる）。
         List.range(0, MapDoc.rowCount(w#map) * perRow) |> List.flatMap(row ->
             floorRow(w, doc, perRow, row))
+
+    /// 床板のディザ。板の上を明るく・下を暗く網掛けして、平らな面に丸みを出す。
+    /// 板 1 枚は 8px でマスにきれいに乗るので、16×16 の模様 1 枚がそのまま 2 枚ぶんになる。
+    /// 1 マス = 1 枚で貼る — 画素ごとに矩形を積むと 1 部屋で数万個になって描画が詰まる。
+    def floorDither(w: World.World): List[Render.PlacedItem] =
+        cellsOf(w) |> List.flatMap(cell ->
+            if (MapDoc.solidAt(cell, w#map)) Nil
+            else pxDraw(w, "floorDots", ditherFrame(cell), cellTopLeft(w, cell), false, zGrain()))
+
+    /// そのマスに貼る模様（座標から決まる）。
+    def ditherFrame(cell: Grid.Cell): String =
+        let k = Int32.modulo(Int32.abs(cell#x * 11 + cell#y * 5), 3);
+        List.nth(k, "a" :: "b" :: "c" :: Nil) |> Option.getWithDefault("a")
 
     /// 床板の 1 段（盤の行 row / perRow の、上から i 段目）。
     def floorRow(w: World.World, doc: FloorDoc.Doc, perRow: Int32,
@@ -231,26 +277,21 @@ mod View {
             case Some(_) => { fill = 8, band = 9, surface = 9 }
         }
 
-    /// 板壁の縦の継ぎ目。床板が横に走るのに対し、壁の板は縦に立てる（日本家屋の廊下）。
-    /// 継ぎ目の横位置は列だけで決まる — 上下のマスで同じ位置になり、板が 1 枚に繋がって見える
-    /// （マスごとに散らすと、板ではなく引っかき傷に見える）。
-    /// 引くのは四方すべてが壁のマスだけ — 床と接するマスは板壁の形が丸く欠けているので、
-    /// マスいっぱいに線を引くと床側へはみ出す。
+    /// 板壁のざらつき。筋は引かず、市松に置いた 1px の粒で壁面を荒らす。
+    /// 粒はマス 1 枚ぶんの絵（wallDots）にまとめてある — 画素ごとに四角を積むと
+    /// 1 部屋で数万個になって描画が詰まるので、1 マス = 1 枚で描く。
+    /// 模様は 3 種類あり、マスの座標から選ぶ（乱数の種を持たない＝焼いた絵が毎回同じ）。
+    /// 床と接するマスは壁の形が丸く欠けているので、縁 3px を空けた版（末尾 i）を貼る。
     def wallGrain(w: World.World): List[Render.PlacedItem] =
-        let t = World.tileSize();
         cellsOf(w) |> List.flatMap(cell ->
-            if (not surroundedByWall(cell, w)) Nil
-            else {
-                let at = cellTopLeft(w, cell);
-                let seamX = 2.0 + Hash01.at(cell#x, 0) * (t - 5.0);
-                { at = { x = at#x + seamX, y = at#y },
-                  item = Render.box({ x = 1.0, y = t },
-                      ThemeDoc.darken(w#theme#wall, 0.40), zWallGrain()) }
-                :: { at = { x = at#x + seamX + 1.0, y = at#y },
-                     item = Render.box({ x = 1.0, y = t },
-                         ThemeDoc.lighten(w#theme#wall, 0.10), zWallGrain()) }
-                :: Nil
-            })
+            if (not MapDoc.solidAt(cell, w#map)) Nil
+            else pxDraw(w, "wallDots", gritFrame(cell, w), cellTopLeft(w, cell), false, zWallGrain()))
+
+    /// そのマスに貼る粒の模様（座標から決まる。床に面したマスは縁を空けた版）。
+    def gritFrame(cell: Grid.Cell, w: World.World): String =
+        let k = Int32.modulo(Int32.abs(cell#x * 7 + cell#y * 13), 3);
+        let name = List.nth(k, "a" :: "b" :: "c" :: Nil) |> Option.getWithDefault("a");
+        if (surroundedByWall(cell, w)) name else "${name}i"
 
     def surroundedByWall(cell: Grid.Cell, w: World.World): Bool =
         MapDoc.solidAt(cell, w#map)
@@ -268,20 +309,33 @@ mod View {
     /// 机は椅子を差し込んだ姿で 1 つの物（絵に椅子が入っている）。
     /// 単独の椅子は音楽室だけで使う（同じ素材から椅子だけ切り出したもの）。
     def deskSize(): Vec2.Vec2 = { x = 24.0, y = 22.0 }
-    def chairSize(): Vec2.Vec2 = { x = 12.0, y = 18.0 }
+    def chairSize(): Vec2.Vec2 = { x = 20.0, y = 18.0 }
+    /// ピアノの椅子は客席の椅子とは別の物（黒い木で、背もたれのぶん少し高い）。
+    def pianoChairSize(): Vec2.Vec2 = { x = 20.0, y = 23.0 }
     def podiumSize(): Vec2.Vec2 = { x = 32.0, y = 32.0 }
     def torchItemSize(): Vec2.Vec2 = { x = 14.0, y = 8.0 }
-    def stairsSize(): Vec2.Vec2 = { x = 16.0, y = 34.0 }
-    def stairsDownSize(): Vec2.Vec2 = { x = 16.0, y = 26.0 }
+    /// 階段は上りも下りも同じ 1 枚の絵。踏めるマスは絵の幅に関わらず 1 マスなので、
+    /// 絵だけマスより広く（1.5 マス）取って段板を見せる。
+    def stairsSize(): Vec2.Vec2 = { x = 24.0, y = 26.0 }
     def vaseSize(): Vec2.Vec2 = { x = 12.0, y = 22.0 }
     def cabinetSize(): Vec2.Vec2 = { x = 48.0, y = 24.0 }
     def tankSize(): Vec2.Vec2 = { x = 40.0, y = 18.0 }
     def potSize(): Vec2.Vec2 = { x = 14.0, y = 17.0 }
     def booksSize(): Vec2.Vec2 = { x = 16.0, y = 13.0 }
-    def globeSize(): Vec2.Vec2 = { x = 14.0, y = 19.0 }
+    def globeSize(): Vec2.Vec2 = { x = 16.0, y = 20.0 }
     def bucketSize(): Vec2.Vec2 = { x = 14.0, y = 15.0 }
-    def pianoSize(): Vec2.Vec2 = { x = 56.0, y = 44.0 }
+    /// ピアノは 5 マス幅 — 奇数マスなので、置いたマスがそのまま絵の真ん中の 1 マスになる
+    /// （鍵盤の中央に立って向き合える）。これより小さく描くと黒鍵が 1px を切って、
+    /// 鍵盤が灰色の帯に潰れる。
+    def pianoSize(): Vec2.Vec2 = { x = 80.0, y = 62.0 }
     def portraitSize(): Vec2.Vec2 = { x = 20.0, y = 26.0 }
+    // 化学室の物。実験台は 10 マス幅の大きな台で、その天板にフラスコ・ランプ・バーナーが載る。
+    def benchSize(): Vec2.Vec2 = { x = 160.0, y = 56.0 }
+    def chemShelfSize(): Vec2.Vec2 = { x = 32.0, y = 30.0 }
+    def anatomySize(): Vec2.Vec2 = { x = 24.0, y = 50.0 }
+    def flaskSize(): Vec2.Vec2 = { x = 10.0, y = 12.0 }
+    def lampSize(): Vec2.Vec2 = { x = 10.0, y = 12.0 }
+    def burnerSize(): Vec2.Vec2 = { x = 10.0, y = 14.0 }
 
     /// 置いてある物を並べる。壁にかける物は女の子より奥（zProp）、床に置く物は
     /// 足元の高さで前後が決まる（Depth）— 机の手前を通れば机が奥になる。
@@ -299,11 +353,12 @@ mod View {
                 case "portraitA"   => hung(w, "portraitA", portraitSize(), p#cell)
                 case "portraitB"   => hung(w, "portraitB", portraitSize(), p#cell)
                 // 階段は壁のくぼみに嵌まっているので掛け物と同じ置き方（踏めるマス）。
-                case "stairs"      => hung(w, "stairs", stairsSize(), p#cell)
-                case "stairsDown"  => hung(w, "stairsDown", stairsDownSize(), p#cell)
+                case "stairs"      => stairway(w, p#cell, true)
+                case "stairsDown"  => stairway(w, p#cell, false)
                 // 机と椅子は素材の絵に陰影が入っているので、木目は重ねない。
                 case "desk"        => standingProp(w, "desk", deskSize(), p#cell)
                 case "chair"       => standingProp(w, "chair", chairSize(), p#cell)
+                case "pianoChair"  => standingProp(w, "pianoChair", pianoChairSize(), p#cell)
                 // 教卓も素材の絵に陰影が入っているので、木目は重ねない。
                 case "podium"      => standingProp(w, "podium", podiumSize(), p#cell)
                 case "vase"        => standingProp(w, "vase", vaseSize(), p#cell)
@@ -314,6 +369,13 @@ mod View {
                 case "pot"         => onCabinet(w, "pot", potSize(), p#cell)
                 case "books"       => onCabinet(w, "books", booksSize(), p#cell)
                 case "globe"       => onCabinet(w, "globe", globeSize(), p#cell)
+                // 化学室。実験台と薬品棚と人体模型は床に立ち、器具は実験台の天板に載る。
+                case "bench"       => standingProp(w, "bench", benchSize(), p#cell)
+                case "chemShelf"   => standingProp(w, "chemShelf", chemShelfSize(), p#cell)
+                case "anatomy"     => standingProp(w, "anatomy", anatomySize(), p#cell)
+                case "flask"       => onBench(w, "flask", flaskSize(), p#cell)
+                case "lamp"        => onBench(w, "lamp", lampSize(), p#cell)
+                case "burner"      => onBench(w, "burner", burnerSize(), p#cell)
                 case "bucket"      => onCabinet(w, "bucket", bucketSize(), p#cell)
                 case "torch"       =>
                     if (w#hasTorch) Nil
@@ -352,8 +414,20 @@ mod View {
         let top = corner#y + t - cabinetSize()#y;
         let at = { x = Float64.round(corner#x - (size#x - t) / 2.0),
                    y = top - size#y + 1.0 };
-        let band = Depth.forRows({ back = zGirlBand(), originY = boardOrigin(w)#y,
-                                  rows = MapDoc.rowCount(w#map), tileSize = t });
+        let band = depthBand(w);
+        Depth.place(band, corner#y + t,
+            List.append(contactShadow(w, at, size, top), pxDraw(w, name, "idle", at, false, 1)))
+
+    /// 実験台の天板に載る物（フラスコ・アルコールランプ・ガスバーナー）。
+    /// 棚の上に載る物と同じ置き方で、持ち上げる高さだけ実験台のものにする。
+    def onBench(w: World.World, name: String, size: Vec2.Vec2,
+                cell: Grid.Cell): List[Render.PlacedItem] =
+        let t = World.tileSize();
+        let corner = cellTopLeft(w, cell);
+        let top = corner#y + t - benchSize()#y + 30.0;     // 器具は天板の手前ぎわに立つ
+        let at = { x = Float64.round(corner#x - (size#x - t) / 2.0),
+                   y = top - size#y + 1.0 };
+        let band = depthBand(w);
         Depth.place(band, corner#y + t,
             List.append(contactShadow(w, at, size, top), pxDraw(w, name, "idle", at, false, 1)))
 
@@ -376,8 +450,7 @@ mod View {
         let top = corner#y + t - cabinetSize()#y;
         let at = { x = Float64.round(corner#x - (tankSize()#x - t) / 2.0),
                    y = top - tankSize()#y + 1.0 };
-        let band = Depth.forRows({ back = zGirlBand(), originY = boardOrigin(w)#y,
-                                  rows = MapDoc.rowCount(w#map), tileSize = t });
+        let band = depthBand(w);
         Depth.place(band, corner#y + t,
             List.flatten(contactShadow(w, at, tankSize(), top)
                 :: pxDraw(w, "tank", "idle", at, false, 1)
@@ -449,8 +522,7 @@ mod View {
         let t = World.tileSize();
         let at = propTopLeft(w, size, cell);
         let footY = cellTopLeft(w, cell)#y + t;
-        let band = Depth.forRows({ back = zGirlBand(), originY = boardOrigin(w)#y,
-                                  rows = MapDoc.rowCount(w#map), tileSize = t });
+        let band = depthBand(w);
         Depth.place(band, footY,
             pxDraw(w, name, "idle", at, false, 0))
 
@@ -460,6 +532,25 @@ mod View {
     def hung(w: World.World, name: String, size: Vec2.Vec2,
              cell: Grid.Cell): List[Render.PlacedItem] =
         pxDraw(w, name, "idle", propTopLeft(w, size, cell), false, zProp())
+
+    /// 階段。絵は上りも下りも同じ 1 枚で、行き先の暗さだけが違う —
+    /// 上りは登った先（上）が闇に吸われ、下りは降りた先（下）が暗い。
+    /// 闇の幕を 1px の帯で重ねて濃さを傾ける（同じ z の中では絵が先・帯が後に描かれる）。
+    def stairway(w: World.World, cell: Grid.Cell, up: Bool): List[Render.PlacedItem] =
+        let size = stairsSize();
+        let at = propTopLeft(w, size, cell);
+        let rows = Int32.max(2, Float64.tryToInt32(size#y) |> Option.getWithDefault(2));
+        let shade = List.range(0, rows) |> List.map(i -> {
+            let f = Int32.toFloat64(i) / Int32.toFloat64(rows - 1);
+            let deep = if (up) 1.0 - f else f;
+            { at = { x = at#x, y = at#y + Int32.toFloat64(i) },
+              item = Render.box({ x = size#x, y = 1.0 }, w#theme#dark, zProp())
+                  |> Render.fade(Float64.truncateToFloat32(stairsShade() * deep)) }
+        });
+        hung(w, "stairs", size, cell) ::: shade
+
+    /// 行き先の側をどこまで暗くするか（反対の端は 0 — そこは灯りが届いている）。
+    def stairsShade(): Float64 = 0.62
 
     def propTopLeft(w: World.World, size: Vec2.Vec2, cell: Grid.Cell): Vec2.Vec2 =
         let t = World.tileSize();
@@ -516,8 +607,7 @@ mod View {
         let corner = walkingCorner(w);
         let at = { x = corner#x - (frameW() - t) / 2.0, y = corner#y - (frameH() - t) };
         let footY = corner#y + t;
-        let band = Depth.forRows({ back = zGirlBand(), originY = boardOrigin(w)#y,
-                                  rows = MapDoc.rowCount(w#map), tileSize = t });
+        let band = depthBand(w);
         let items = pxDraw(w, "girl", frameName(w), at, false, 0);
         // ドット絵が読めないときは、いる場所が分かる四角に倒す（fail-open）。
         let shown = if (List.isEmpty(items))

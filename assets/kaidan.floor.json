@@ -2,10 +2,10 @@
   "version": 1,
   "note": "床板（フローリング）の質感。細い板が横に走り、板と板の間に溝（seam）、板の端に木口（butt）、板の中に木目の筋（grain）が出る。いじると何が変わるか: plankWidth=板 1 枚の太さ（px。8 なら 1 マスに 2 枚）、plankMin/plankVar=板 1 枚の長さ（px。plankMin 以上 plankMin+plankVar 未満。短くすると煉瓦積みに見えてくる）、tone=板ごとの色みのばらつき（0 で全部同じ色）、seam=板の間の溝の暗さ、butt=木口の縦線の暗さ、grainDark/grainLight=木目の筋の濃さ。濃さは 0〜1 で、床の色（kaidan.theme.json の floor）から暗く・明るく導く。板の並べ方（段違い張り）と木目の走らせ方はコードの側。",
   "plankWidth": 8,
-  "plankMin": 68.92,
+  "plankMin": 69.15,
   "plankVar": 0,
   "tone": 0.08,
-  "seam": 0.52,
+  "seam": 0.18,
   "butt": 0.2,
   "grainDark": 0,
   "grainLight": 0
