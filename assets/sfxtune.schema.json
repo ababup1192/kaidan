@@ -1,0 +1,426 @@
+{
+  "//": "kaidan.sfxtune.json の形の宣言（Studio の sections 方言）。音の中身（バンドごとの音量の時間曲線）は kaidan.sfx.json 側の生成物で、ここはそれに掛ける変換だけを持つ。音 1 つ = セクション 1 つ（record）で、入れ子の record にはしない — 方言では record の fields に入れられるのは type を持つ欄だけ。**どのつまみも保存すると走らせたまま即反映**（音量は音源に直に効き、音を作り替えるつまみは変わった拍だけ焼き直して読み直す）。",
+  "version": 1,
+  "sections": {
+    "note": {
+      "kind": "field",
+      "type": "text",
+      "label": "メモ",
+      "order": 1
+    },
+    "master": {
+      "kind": "field",
+      "type": "float",
+      "label": "全体の音量（保存すると即反映）",
+      "order": 2,
+      "min": 0.0,
+      "max": 1.0,
+      "default": 1.0
+    },
+    "step1": {
+      "kind": "record",
+      "widget": "sfx",
+      "label": "足音（速い型・パキッ）",
+      "group": "音ごとのつまみ",
+      "order": 3,
+      "fields": {
+        "volume": {
+          "type": "float",
+          "label": "音量（0 = 鳴らさない）",
+          "order": 1,
+          "min": 0.0,
+          "max": 1.0,
+          "default": 1.0
+        },
+        "pitch": {
+          "type": "float",
+          "label": "高さ（1 より上 = 小さく硬い物・下 = 大きく鈍い物）",
+          "order": 2,
+          "min": 0.4,
+          "max": 2.5,
+          "default": 1.0
+        },
+        "speed": {
+          "type": "float",
+          "label": "鳴りの速さ（上げると鋭く・下げると間延びする）",
+          "order": 3,
+          "min": 0.4,
+          "max": 2.5,
+          "default": 1.0
+        },
+        "bright": {
+          "type": "float",
+          "label": "明るさ（上げると刺さり・下げるとこもる）",
+          "order": 4,
+          "min": 0.2,
+          "max": 3.0,
+          "default": 1.0
+        },
+        "attack": {
+          "type": "float",
+          "label": "アタック（頭が最大へ届くまでの ms。0 = 録音のまま）",
+          "order": 5,
+          "min": 0.0,
+          "max": 120.0,
+          "default": 0.0
+        },
+        "release": {
+          "type": "float",
+          "label": "リリース（頭が立ってから消えるまでの ms。0 = 削らない）",
+          "order": 6,
+          "min": 0.0,
+          "max": 600.0,
+          "default": 0.0
+        },
+        "room": {
+          "type": "float",
+          "label": "部屋の響き（0 = 押し入れ・上げると講堂）",
+          "order": 7,
+          "min": 0.0,
+          "max": 0.9,
+          "default": 0.0
+        },
+        "grain": {
+          "type": "int",
+          "label": "音の粒立ち（数を変えると同じ物の別のテイクになる）",
+          "order": 8,
+          "min": 0,
+          "max": 99,
+          "default": 0
+        },
+        "balance": {
+          "type": "float",
+          "label": "成分の釣り合い（時計: 0 = 木のケース / 1 = 金属の刃　足音: 0 = 踏み込み / 1 = 軋み）",
+          "order": 9,
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.5
+        }
+      }
+    },
+    "step2": {
+      "kind": "record",
+      "widget": "sfx",
+      "label": "足音（遅い型・ぎぃ…）",
+      "group": "音ごとのつまみ",
+      "order": 4,
+      "fields": {
+        "volume": {
+          "type": "float",
+          "label": "音量（0 = 鳴らさない）",
+          "order": 1,
+          "min": 0.0,
+          "max": 1.0,
+          "default": 1.0
+        },
+        "pitch": {
+          "type": "float",
+          "label": "高さ（1 より上 = 小さく硬い物・下 = 大きく鈍い物）",
+          "order": 2,
+          "min": 0.4,
+          "max": 2.5,
+          "default": 1.0
+        },
+        "speed": {
+          "type": "float",
+          "label": "鳴りの速さ（上げると鋭く・下げると間延びする）",
+          "order": 3,
+          "min": 0.4,
+          "max": 2.5,
+          "default": 1.0
+        },
+        "bright": {
+          "type": "float",
+          "label": "明るさ（上げると刺さり・下げるとこもる）",
+          "order": 4,
+          "min": 0.2,
+          "max": 3.0,
+          "default": 1.0
+        },
+        "attack": {
+          "type": "float",
+          "label": "アタック（頭が最大へ届くまでの ms。0 = 録音のまま）",
+          "order": 5,
+          "min": 0.0,
+          "max": 120.0,
+          "default": 0.0
+        },
+        "release": {
+          "type": "float",
+          "label": "リリース（頭が立ってから消えるまでの ms。0 = 削らない）",
+          "order": 6,
+          "min": 0.0,
+          "max": 600.0,
+          "default": 0.0
+        },
+        "room": {
+          "type": "float",
+          "label": "部屋の響き（0 = 押し入れ・上げると講堂）",
+          "order": 7,
+          "min": 0.0,
+          "max": 0.9,
+          "default": 0.0
+        },
+        "grain": {
+          "type": "int",
+          "label": "音の粒立ち（数を変えると同じ物の別のテイクになる）",
+          "order": 8,
+          "min": 0,
+          "max": 99,
+          "default": 0
+        },
+        "balance": {
+          "type": "float",
+          "label": "成分の釣り合い（時計: 0 = 木のケース / 1 = 金属の刃　足音: 0 = 踏み込み / 1 = 軋み）",
+          "order": 9,
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.5
+        }
+      }
+    },
+    "tick": {
+      "kind": "record",
+      "widget": "sfx",
+      "label": "時計の刻み（低い金属）",
+      "group": "音ごとのつまみ",
+      "order": 5,
+      "fields": {
+        "volume": {
+          "type": "float",
+          "label": "音量（0 = 鳴らさない）",
+          "order": 1,
+          "min": 0.0,
+          "max": 1.0,
+          "default": 1.0
+        },
+        "pitch": {
+          "type": "float",
+          "label": "高さ（1 より上 = 小さく硬い物・下 = 大きく鈍い物）",
+          "order": 2,
+          "min": 0.4,
+          "max": 2.5,
+          "default": 1.0
+        },
+        "speed": {
+          "type": "float",
+          "label": "鳴りの速さ（上げると鋭く・下げると間延びする）",
+          "order": 3,
+          "min": 0.4,
+          "max": 2.5,
+          "default": 1.0
+        },
+        "bright": {
+          "type": "float",
+          "label": "明るさ（上げると刺さり・下げるとこもる）",
+          "order": 4,
+          "min": 0.2,
+          "max": 3.0,
+          "default": 1.0
+        },
+        "attack": {
+          "type": "float",
+          "label": "アタック（頭が最大へ届くまでの ms。0 = 録音のまま）",
+          "order": 5,
+          "min": 0.0,
+          "max": 120.0,
+          "default": 0.0
+        },
+        "release": {
+          "type": "float",
+          "label": "リリース（頭が立ってから消えるまでの ms。0 = 削らない）",
+          "order": 6,
+          "min": 0.0,
+          "max": 600.0,
+          "default": 0.0
+        },
+        "room": {
+          "type": "float",
+          "label": "部屋の響き（0 = 押し入れ・上げると講堂）",
+          "order": 7,
+          "min": 0.0,
+          "max": 0.9,
+          "default": 0.0
+        },
+        "grain": {
+          "type": "int",
+          "label": "音の粒立ち（数を変えると同じ物の別のテイクになる）",
+          "order": 8,
+          "min": 0,
+          "max": 99,
+          "default": 0
+        },
+        "balance": {
+          "type": "float",
+          "label": "成分の釣り合い（時計: 0 = 木のケース / 1 = 金属の刃　足音: 0 = 踏み込み / 1 = 軋み）",
+          "order": 9,
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.5
+        }
+      }
+    },
+    "tock": {
+      "kind": "record",
+      "widget": "sfx",
+      "label": "時計の刻み（高い金属）",
+      "group": "音ごとのつまみ",
+      "order": 6,
+      "fields": {
+        "volume": {
+          "type": "float",
+          "label": "音量（0 = 鳴らさない）",
+          "order": 1,
+          "min": 0.0,
+          "max": 1.0,
+          "default": 1.0
+        },
+        "pitch": {
+          "type": "float",
+          "label": "高さ（1 より上 = 小さく硬い物・下 = 大きく鈍い物）",
+          "order": 2,
+          "min": 0.4,
+          "max": 2.5,
+          "default": 1.0
+        },
+        "speed": {
+          "type": "float",
+          "label": "鳴りの速さ（上げると鋭く・下げると間延びする）",
+          "order": 3,
+          "min": 0.4,
+          "max": 2.5,
+          "default": 1.0
+        },
+        "bright": {
+          "type": "float",
+          "label": "明るさ（上げると刺さり・下げるとこもる）",
+          "order": 4,
+          "min": 0.2,
+          "max": 3.0,
+          "default": 1.0
+        },
+        "attack": {
+          "type": "float",
+          "label": "アタック（頭が最大へ届くまでの ms。0 = 録音のまま）",
+          "order": 5,
+          "min": 0.0,
+          "max": 120.0,
+          "default": 0.0
+        },
+        "release": {
+          "type": "float",
+          "label": "リリース（頭が立ってから消えるまでの ms。0 = 削らない）",
+          "order": 6,
+          "min": 0.0,
+          "max": 600.0,
+          "default": 0.0
+        },
+        "room": {
+          "type": "float",
+          "label": "部屋の響き（0 = 押し入れ・上げると講堂）",
+          "order": 7,
+          "min": 0.0,
+          "max": 0.9,
+          "default": 0.0
+        },
+        "grain": {
+          "type": "int",
+          "label": "音の粒立ち（数を変えると同じ物の別のテイクになる）",
+          "order": 8,
+          "min": 0,
+          "max": 99,
+          "default": 0
+        },
+        "balance": {
+          "type": "float",
+          "label": "成分の釣り合い（時計: 0 = 木のケース / 1 = 金属の刃　足音: 0 = 踏み込み / 1 = 軋み）",
+          "order": 9,
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.5
+        }
+      }
+    },
+    "click": {
+      "kind": "record",
+      "widget": "sfx",
+      "label": "懐中電灯のスイッチ（カチッ）",
+      "group": "音ごとのつまみ",
+      "order": 7,
+      "fields": {
+        "volume": {
+          "type": "float",
+          "label": "音量（0 = 鳴らさない）",
+          "order": 1,
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.9
+        },
+        "pitch": {
+          "type": "float",
+          "label": "高さ（1 より上 = 小さく硬い物・下 = 大きく鈍い物）",
+          "order": 2,
+          "min": 0.4,
+          "max": 2.5,
+          "default": 1.5
+        },
+        "speed": {
+          "type": "float",
+          "label": "鳴りの速さ（上げると鋭く・下げると間延びする）",
+          "order": 3,
+          "min": 0.4,
+          "max": 2.5,
+          "default": 1.7
+        },
+        "bright": {
+          "type": "float",
+          "label": "明るさ（上げると刺さり・下げるとこもる）",
+          "order": 4,
+          "min": 0.2,
+          "max": 3.0,
+          "default": 1.3
+        },
+        "attack": {
+          "type": "float",
+          "label": "アタック（頭が最大へ届くまでの ms。0 = 録音のまま）",
+          "order": 5,
+          "min": 0.0,
+          "max": 120.0,
+          "default": 0.0
+        },
+        "release": {
+          "type": "float",
+          "label": "リリース（頭が立ってから消えるまでの ms。0 = 削らない）",
+          "order": 6,
+          "min": 0.0,
+          "max": 600.0,
+          "default": 0.0
+        },
+        "room": {
+          "type": "float",
+          "label": "部屋の響き（0 = 押し入れ・上げると講堂）",
+          "order": 7,
+          "min": 0.0,
+          "max": 0.9,
+          "default": 0.03
+        },
+        "grain": {
+          "type": "int",
+          "label": "音の粒立ち（数を変えると同じ物の別のテイクになる）",
+          "order": 8,
+          "min": 0,
+          "max": 99,
+          "default": 3
+        },
+        "balance": {
+          "type": "float",
+          "label": "成分の釣り合い（0 = 本体の樹脂寄り・1 = 金属の刃寄り）",
+          "order": 9,
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.8
+        }
+      }
+    }
+  }
+}

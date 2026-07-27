@@ -1,0 +1,124 @@
+{
+  "version": 1,
+  "title": "夜の廊下",
+  "designWidth": 320,
+  "designHeight": 240,
+  "windowWidth": 960,
+  "windowHeight": 720,
+  "windowScale": 3,
+  "clearColor": {
+    "r": 0.031373,
+    "g": 0.027451,
+    "b": 0.047059
+  },
+  "maxDeltaTime": 0.05,
+  "textures": [],
+  "// glyphs": "起動時に焼く字。auto=出た字から順に焼く / used=ソースとアセットにある字を先に焼く / all=フォントの全字",
+  "glyphs": "auto",
+  "fonts": [
+    {
+      "name": "default",
+      "path": "assets/g_comickoin_freeB.ttf",
+      "fontSize": 12.0
+    },
+    {
+      "name": "girl",
+      "path": "assets/YuseiMagic-Regular.ttf",
+      "fontSize": 12.0
+    }
+  ],
+  "sounds": [
+    {
+      "name": "step1",
+      "path": "assets/sfx/step1.wav",
+      "looping": false
+    },
+    {
+      "name": "step2",
+      "path": "assets/sfx/step2.wav",
+      "looping": false
+    },
+    {
+      "name": "tick",
+      "path": "assets/sfx/tick.wav",
+      "looping": false
+    },
+    {
+      "name": "tock",
+      "path": "assets/sfx/tock.wav",
+      "looping": false
+    },
+    {
+      "name": "click",
+      "path": "assets/sfx/click.wav",
+      "looping": false
+    }
+  ],
+  "editor": {
+    "resources": [
+      {
+        "id": "map",
+        "pattern": "assets/*.map.json",
+        "title": "部屋 1 枚（床板・板壁・穴・置く物・人魂・出口）",
+        "schema": "assets/map.schema.json",
+        "role": "material"
+      },
+      {
+        "id": "game",
+        "pattern": "assets/kaidan.game.json",
+        "title": "ゲームの始まりと文言（どの廊下のどのマスから）",
+        "schema": "assets/game.schema.json",
+        "role": "material"
+      },
+      {
+        "id": "theme",
+        "pattern": "assets/kaidan.theme.json",
+        "title": "色（闇・床板・板壁・穴・手燭・女の子・黒板・人魂・言葉の赤）",
+        "schema": "assets/theme.schema.json",
+        "role": "material"
+      },
+      {
+        "id": "floor",
+        "pattern": "assets/kaidan.floor.json",
+        "title": "床板の質感（板の幅・長さ・溝・木口・木目）",
+        "schema": "assets/floor.schema.json",
+        "role": "material"
+      },
+      {
+        "id": "terrain",
+        "pattern": "assets/*.terrain.json",
+        "title": "地形の質感（板壁・穴）",
+        "schema": "assets/terrain.schema.json",
+        "role": "material"
+      },
+      {
+        "id": "sprite",
+        "pattern": "assets/*.sprite.json",
+        "title": "ドット絵（女の子 24×32・掛け物・机・黒板・人魂）",
+        "schema": "assets/sprite.schema.json",
+        "role": "material"
+      },
+      {
+        "id": "kind",
+        "pattern": "assets/kaidan.kind.json",
+        "title": "手触り（移動速度・闇の濃さ・手燭・人魂・文字送り）",
+        "schema": "assets/kind.schema.json",
+        "role": "tuning"
+      },
+      {
+        "id": "sfxtune",
+        "pattern": "assets/kaidan.sfxtune.json",
+        "title": "効果音のつまみ（大きさ・高さ・速さ・明るさ・響き）",
+        "schema": "assets/sfxtune.schema.json",
+        "role": "tuning"
+      },
+      {
+        "id": "project",
+        "pattern": "project.json",
+        "schema": "project.schema.json",
+        "title": "ゲームの題・画面",
+        "role": "tuning"
+      }
+    ]
+  }
+}

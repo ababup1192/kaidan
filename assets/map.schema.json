@@ -1,0 +1,155 @@
+{
+  "//": "廊下 1 枚（*.map.json）の形の宣言（sections 方言）。1 ファイル = 1 部屋。rows は '#'=板壁 '.'=床板 'o'=穴（知らない文字は床板）。穴は壁と違って歩いて入れてしまい、踏むと落ちる（いまの間取りには置いていない）。出口は踏むと別の部屋へ移る — 階段も出口で移る（絵は props の stairs / stairsDown）。soul を宣言すると青白い人魂が漂い、話しかけると lines の言葉が順に出る。どの規則もコード（World）側。",
+  "version": 1,
+  "sections": {
+    "note": {
+      "kind": "field",
+      "type": "text",
+      "label": "メモ",
+      "order": 1,
+      "widget": "multiline"
+    },
+    "id": {
+      "kind": "field",
+      "type": "text",
+      "label": "部屋の名前（出口の to が指す）",
+      "order": 2,
+      "required": true
+    },
+    "name": {
+      "kind": "field",
+      "type": "text",
+      "label": "部屋の呼び名（人が読む用）",
+      "order": 3
+    },
+    "rows": {
+      "kind": "field",
+      "type": "grid",
+      "label": "廊下の間取り（'#'=板壁 '.'=床板 'o'=穴）",
+      "order": 10
+    },
+    "props": {
+      "kind": "list",
+      "label": "置く物（壁にかける物・階段・床に置く物・拾える物）",
+      "fields": {
+        "kind": {
+          "type": {
+            "enum": [
+              "clock",
+              "scroll",
+              "door",
+              "blackboard",
+              "blackboard2",
+              "staffboard",
+              "portraitA",
+              "portraitB",
+              "stairs",
+              "stairsDown",
+              "desk",
+              "chair",
+              "podium",
+              "cabinet",
+              "tank",
+              "pot",
+              "books",
+              "globe",
+              "bucket",
+              "vase",
+              "piano",
+              "torch"
+            ]
+          },
+          "label": "何を（clock=振り子時計 / scroll=掛け軸 / door=引き戸 / blackboard・blackboard2=黒板（板書ちがい）/ staffboard=五線譜の黒板 / portraitA・portraitB=作曲家の肖像画 / stairs=上り階段 / stairsDown=下り階段 / desk=児童の机 / chair=椅子 / podium=教卓 / cabinet=ランドセルの棚 / tank=水槽・pot=植木鉢・books=積んだ本・globe=地球儀・bucket=バケツ（どれも棚の上に載る）/ vase=花瓶 / piano=グランドピアノ / torch=懐中電灯）",
+          "order": 1,
+          "required": true
+        },
+        "x": {
+          "type": "int",
+          "label": "x",
+          "order": 2,
+          "min": 0,
+          "required": true
+        },
+        "y": {
+          "type": "int",
+          "label": "y（掛ける物と階段は板壁ぎわのマス・床に置く物は床のマス）",
+          "order": 3,
+          "min": 0,
+          "required": true
+        }
+      }
+    },
+    "exits": {
+      "kind": "list",
+      "label": "出口（踏むと別の部屋へ移る）",
+      "fields": {
+        "x": {
+          "type": "int",
+          "label": "x",
+          "order": 1,
+          "min": 0,
+          "required": true
+        },
+        "y": {
+          "type": "int",
+          "label": "y",
+          "order": 2,
+          "min": 0,
+          "required": true
+        },
+        "to": {
+          "type": "text",
+          "label": "行き先の部屋（id）",
+          "order": 3,
+          "required": true
+        },
+        "entryX": {
+          "type": "int",
+          "label": "行き先で立つ x",
+          "order": 4,
+          "min": 0,
+          "required": true
+        },
+        "entryY": {
+          "type": "int",
+          "label": "行き先で立つ y",
+          "order": 5,
+          "min": 0,
+          "required": true
+        }
+      }
+    },
+    "soul": {
+      "kind": "record",
+      "label": "人魂（宣言しなければ居ない）",
+      "fields": {
+        "x": {
+          "type": "int",
+          "label": "x",
+          "order": 1,
+          "min": 0
+        },
+        "y": {
+          "type": "int",
+          "label": "y",
+          "order": 2,
+          "min": 0
+        },
+        "lines": {
+          "type": {
+            "list": "text"
+          },
+          "label": "話しかけたときの言葉（順に出て、最後まで行くと先頭へ戻る）",
+          "order": 3
+        },
+        "reply": {
+          "type": {
+            "list": "text"
+          },
+          "label": "はじめて聞いたあとの女の子のひとこと（別の字で出る。空なら何も言わない）",
+          "order": 4
+        }
+      }
+    }
+  }
+}

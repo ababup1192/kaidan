@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "note": "効果音のつまみ。音の中身（バンドごとの音量の時間曲線）は kaidan.sfx.json 側の生成物で、ここはそれに掛ける変換だけを持つ。**どのつまみも保存すると走らせたまま即反映**（音量は音源に直に効き、音を作り替えるつまみは変わった拍だけ焼き直して読み直す）。master=全体の音量、volume=その音の音量、pitch=高さ（1 より上で小さく硬い物）、speed=鳴りの速さ、bright=明るさ、attack=アタック（頭が最大へ届くまでの ms。0 で録音のまま）、release=リリース（頭が立ってから消えるまでの ms。0 で削らない）、room=部屋の響き、grain=粒立ち（数を変えると同じ物の別のテイク）、balance=成分の釣り合い（時計は 0 で木のケース寄り・1 で金属の刃寄り、足音は 0 で踏み込み寄り・1 で軋み寄り）。click=懐中電灯のスイッチ（振り子時計の刻みの記述を借りて、高く短くカチッと弾けるようにした音）。各欄の意味は sfxtune.schema.json の label に。",
+  "master": 0.61,
+  "step1": {
+    "volume": 0,
+    "pitch": 1.343,
+    "speed": 0.69,
+    "bright": 0.993,
+    "attack": 0.0,
+    "release": 0.0,
+    "room": 0.0,
+    "grain": 0,
+    "balance": 0.5
+  },
+  "step2": {
+    "volume": 0.26,
+    "pitch": 0.952,
+    "speed": 0.71,
+    "bright": 1.188,
+    "attack": 97.7,
+    "release": 260.4,
+    "room": 0.24,
+    "grain": 30,
+    "balance": 0.7
+  },
+  "tick": {
+    "volume": 1.0,
+    "pitch": 1.0,
+    "speed": 1.0,
+    "bright": 1.0,
+    "attack": 0.0,
+    "release": 0.0,
+    "room": 0.12,
+    "grain": 0,
+    "balance": 0.5
+  },
+  "tock": {
+    "volume": 1.0,
+    "pitch": 1.0,
+    "speed": 1.0,
+    "bright": 1.0,
+    "attack": 0.0,
+    "release": 0.0,
+    "room": 0.12,
+    "grain": 0,
+    "balance": 0.5
+  },
+  "click": {
+    "volume": 0.9,
+    "pitch": 1.5,
+    "speed": 1.7,
+    "bright": 1.3,
+    "attack": 0.0,
+    "release": 60.0,
+    "room": 0.03,
+    "grain": 3,
+    "balance": 0.8
+  }
+}

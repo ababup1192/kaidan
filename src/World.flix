@@ -1,0 +1,541 @@
+// World — ゲームの状態そのものと、次の状態を作る規則（すべて純粋）。
+// 夜の廊下をマス目づたいに歩く。板壁は通れないが、床のぬけた穴は入れてしまう — 踏んだら落ちる。
+// 廊下の端の出口を踏むと別の廊下へ移る。
+// 歩きは 1 マスを「じわじわ渡る」— 押しっぱなしなら渡り終えた拍で次の一歩へ続く（立ち止まらない）。
+// 1 マスにかける時間と歩きのコマ送りは RPGツクール2000 と同じ数え方（KindDoc が秒へ読み替える）。
+// 部屋のデータは MapDoc（1 ファイル = 1 部屋）、始まりと文言は GameDoc、手触りは KindDoc —
+// 実行中の状態はこの World だけが持つ。
+//
+// 場面の移り変わり（Phase）:
+//
+//     Title ──決定(confirm)──▶ Play ──穴を踏む(arrive)──▶ Fallen
+//                               ▲                          │
+//                               └────決定(confirm)─────────┘
+//
+// 遷移を起こす関数の doc には [遷移: X→Y] を付けてある（探すときの目印）。
+//
+// Doc が壊れていても止まらない（fail-open の 3 段）:
+//   読めない → 既定値で起動（Controls.loadDocs / *Doc.defaults）
+//   一部が欠け → その欄だけ既定値（fromJson が欄ごとに拾う）
+//   型が違う   → その欄は既定値のまま（数を入れる欄に文字 等）
+// だからプレイヤーの前でクラッシュしない。編集ミスは既定に倒れて遊びは続く。
+mod World {
+
+    /// いま画面が何をしているか。Title = 表紙（決定で歩き出す）、Play = 廊下を歩いている、
+    /// Fallen = 穴に落ちた（決定でもう一度はじめから）。
+    pub enum Phase with Eq, ToString {
+        case Title
+        case Play
+        case Fallen
+    }
+
+    /// 起動時に読む Doc の束（Main と Bake が同じ形で組む）。
+    pub type alias Docs = {
+        game = GameDoc.Doc,
+        rooms = List[MapDoc.Doc],
+        kind = KindDoc.Doc,
+        theme = ThemeDoc.Doc,
+        floor = FloorDoc.Doc,
+        sprites = PxSpriteDoc.Doc,
+        terrain = TerrainDoc.Doc,
+        sfxTune = { master = Float64, sounds = Map[String, SfxTuneDoc.Tune] }
+    }
+
+    /// 漂っている人魂。cell / prev / moveT は女の子と同じ「1 マスを渡る」表し方、
+    /// restGauge = 次の一歩まで留まる残り秒、hops = 何度目の一歩か（次に行く向きを決める種）。
+    pub type alias Soul = {
+        cell = Grid.Cell,
+        prev = Grid.Cell,
+        moveT = Float64,
+        restGauge = Float64,
+        hops = Int32
+    }
+
+    /// ゲームの状態。map = いま居る部屋（部屋の id はここから引く。どの部屋かの唯一の権威）、
+    /// girl = 渡り先のマス、prev = 渡り始めたマス、moveT = 渡り具合（0 = 出たところ、
+    /// 1 = 着いた＝止まっている）、facing = 向き、steps = 歩いたマス数、
+    /// walking = いま足を動かしているか（コマは歩数で回す）、
+    /// elapsed = 起動からの秒（炎の揺らぎと時計の針に使う）。
+    pub type alias World = {
+        game = GameDoc.Doc,
+        rooms = List[MapDoc.Doc],
+        kind = KindDoc.Doc,
+        theme = ThemeDoc.Doc,
+        floor = FloorDoc.Doc,
+        sprites = PxSpriteDoc.Doc,
+        terrain = TerrainDoc.Doc,
+        sfxTune = { master = Float64, sounds = Map[String, SfxTuneDoc.Tune] },
+        // ドット絵をテーマの色で解決して 1 枚に焼いたアトラスと、その中身の指紋。
+        // 描くときは 1 体 = 1 クアッドになる（矩形の列より速い）。絵か色票が変わったら焼き直す。
+        pxAtlas = PxSpriteAtlas.Baked,
+        pxAtlasGen = Int32,
+        phase = Phase,
+        map = MapDoc.Doc,
+        girl = Grid.Cell,
+        prev = Grid.Cell,
+        moveT = Float64,
+        facing = Dir4.Dir4,
+        steps = Int32,
+        walking = Bool,
+        risen = Bool,
+        wakeClock = Float64,
+        openingSaid = Bool,
+        hasTorch = Bool,
+        torchLit = Bool,
+        torchClock = Float64,
+        elapsed = Float64,
+        sfxBaked = String,
+        soul = Option[Soul],
+        dialog = UiDialog.Dialog,
+        spoken = Int32,
+        activeDocsWritten = String
+    }
+
+    // ── 盤の寸法（RPGツクール2000 と同じ規格。project.json と同じ値） ──
+
+    pub def width(): Float64 = 320.0
+    pub def height(): Float64 = 240.0
+
+    /// マスの 1 辺（px）。20×15 マスで画面がちょうど埋まる。
+    pub def tileSize(): Float64 = 16.0
+
+    pub def spritePath(): String = "assets/kaidan.sprite.json"
+
+    pub def terrainPath(): String = "assets/kaidan.terrain.json"
+
+    /// ゲーム開始時の状態。表紙から始まる。
+    pub def initial(docs: Docs): World =
+        { game = docs#game, rooms = docs#rooms, kind = docs#kind, theme = docs#theme,
+          floor = docs#floor, sprites = docs#sprites, terrain = docs#terrain, sfxTune = docs#sfxTune,
+          pxAtlas = bakeAtlas(docs#sprites, docs#theme), pxAtlasGen = 0,
+          phase = Phase.Title,
+          map = Rooms.byIdOrFirst(docs#rooms, docs#game#startRoom),
+          girl = docs#game#start, prev = docs#game#start, moveT = 1.0,
+          facing = Dir4.Down, steps = 0, walking = false,
+          risen = false, wakeClock = 0.0, openingSaid = false,
+          hasTorch = false, torchLit = false, torchClock = 0.0,
+          elapsed = 0.0,
+          sfxBaked = "",
+          soul = soulOf(Rooms.byIdOrFirst(docs#rooms, docs#game#startRoom), docs#kind),
+          dialog = UiDialog.closed(), spoken = 0,
+          activeDocsWritten = "" }
+
+    /// ドット絵をテーマの色で解決して 1 枚のアトラスに焼く（純粋）。
+    /// これがあると PxSprite.drawQuad が使えて、1 体が画素ごとの矩形の列ではなく
+    /// 1 枚のクアッドになる — 机や椅子が並ぶ教室で 1 秒あたりのコマ数が落ちない。
+    def bakeAtlas(sprites: PxSpriteDoc.Doc, theme: ThemeDoc.Doc): PxSpriteAtlas.Baked =
+        PxSpriteAtlas.bake(sprites, key -> ThemeDoc.resolver(theme, key))
+
+    /// 焼いたアトラスを引くときの名前（実機のテクスチャ名 = 焼きの PNG 名）。
+    pub def atlasName(): String = "pxatlas"
+
+    /// アトラスの中身を決める入力の指紋。焼き直すたびに変わるので、
+    /// 同じあいだは GPU へ上げ直さない（App.withSpriteAtlases の約束）。
+    pub def atlasKey(w: World): String = "gen${w#pxAtlasGen}"
+
+    /// 部屋の宣言から人魂を起こす。宣言が無ければ居ない。
+    pub def soulOf(room: MapDoc.Doc, kind: KindDoc.Doc): Option[Soul] =
+        room#soul |> Option.map(declared ->
+            { cell = declared#cell, prev = declared#cell, moveT = 1.0,
+              restGauge = kind#soulRest, hops = 0 })
+
+    /// 出発点に置き直す（表紙から始めるとき・落ちたあと・部屋の Doc を差し替えたとき）。
+    /// はじめの部屋のはじめのマスに立ち、こちらを向く。[遷移: Title→Play / Fallen→Play]
+    /// 立った瞬間に女の子がひとりごとを言う（GameDoc#opening）— 廊下に投げ出された不安が
+    /// 先に来るので、歩き出す前に言わせる。言葉が出ているあいだは足が止まる（talking の規則）。
+    def begin(w: World): World =
+        let room = Rooms.byIdOrFirst(w#rooms, w#game#startRoom);
+        { phase = Phase.Play,
+          map = room,
+          girl = w#game#start, prev = w#game#start, moveT = 1.0,
+          facing = Dir4.Down, steps = 0, walking = false,
+          risen = List.isEmpty(w#game#opening), wakeClock = 0.0, openingSaid = false,
+          hasTorch = false, torchLit = false, torchClock = 0.0,
+          soul = soulOf(room, w#kind), dialog = UiDialog.closed(), spoken = 0 | w }
+
+    /// いま画面に出ている Doc（project.json の editor 宣言 id → パス）。
+    /// Studio の「表示中」バッジの材料（ActiveDocs.step が debug/ に名乗る）。
+    /// 表紙と落下の幕でも廊下は幕の下に見えているので map / theme / sprite / terrain は常に表示中。
+    /// 手触り（kind: 移動速度・闇の濃さ）は歩いている間だけ — 全部を常時 active にしない
+    /// （バッジの意味が死ぬ）。
+    pub def activeDocs(w: World): List[(String, List[String])] =
+        let base = ("map", Rooms.paths())
+            :: ("game", GameDoc.path() :: Nil)
+            :: ("theme", ThemeDoc.path() :: Nil)
+            :: ("floor", FloorDoc.path() :: Nil)
+            :: ("sprite", spritePath() :: Nil)
+            :: ("terrain", terrainPath() :: Nil)
+            :: ("sfxtune", SfxTuneDoc.path() :: Nil)
+            :: Nil;
+        match w#phase {
+            case Phase.Play => List.append(base, ("kind", KindDoc.path() :: Nil) :: Nil)
+            case _          => base
+        }
+
+    // ── ツクールの数え方（秒への読み替えは KindDoc） ──
+
+    /// 1 マス渡るのにかかる秒数。
+    pub def secondsPerTile(w: World): Float64 =
+        KindDoc.secondsPerTile(w#kind)
+
+    // ── 歩ける・落ちるの規則 ──
+
+    /// cell へ足を出せるか。盤の中で、板壁でなく、机が置かれていないこと。
+    /// 穴は「歩けるが落ちる」マス — ここで止めない（止めたら穴が壁と同じになる）。
+    pub def walkable(cell: Grid.Cell, w: World): Bool =
+        Grid.inRectOf(cell, MapDoc.cols(w#map), MapDoc.rowCount(w#map))
+            and not MapDoc.solidAt(cell, w#map)
+            and not blockedByProp(cell, w)
+            and not soulAt(cell, w)
+
+    /// 置いてある物が行き止まりになるか。床に置いた物は通れず、壁の掛け物・引き戸・階段は
+    /// 床をふさがない（踏んで抜けるマス）。どの kind が通れないかは規則なので
+    /// Doc でなくここで決める。
+    pub def blockedByProp(cell: Grid.Cell, w: World): Bool =
+        w#map#props |> List.exists(p ->
+            p#cell#y == cell#y
+                and Int32.abs(cell#x - p#cell#x) <= blockSpan(p#kind))
+
+    /// 置く物が足を止める幅（中心のマスから左右に何マスぶんか。-1 = 通れる）。
+    /// 絵が 1 マスより広い物（ロッカー・棚・ピアノ）は、見えている胴のぶんだけ止める
+    /// — 絵の中を通り抜けられると、置いてあるのではなく描いてあるだけに見える。
+    def blockSpan(kind: String): Int32 =
+        match kind {
+            case "desk"   => 0
+            case "chair"  => 0
+            case "vase"   => 0
+            case "podium" => 1
+            case "cabinet" => 1
+            case "piano"  => 2
+            case _        => -1
+        }
+
+    /// 人魂が漂えるか。盤の中で板壁でないこと — 机の上も、床がぬけた穴の上も越えていく
+    /// （浮いているので床を踏まない）。女の子の居るマスにも入らない（すり抜けさせない）。
+    pub def soulCanDrift(cell: Grid.Cell, w: World): Bool =
+        Grid.inRectOf(cell, MapDoc.cols(w#map), MapDoc.rowCount(w#map))
+            and not MapDoc.solidAt(cell, w#map)
+            and not MapDoc.sameCell(cell, w#girl)
+
+    /// この部屋に振り子時計がかかっているか（静かな部屋で刻みを鳴らすかの判断に使う）。
+    pub def hasClock(w: World): Bool =
+        List.exists(p -> p#kind == "clock", w#map#props)
+
+    /// いま言葉が出ているか（出ている間は女の子も人魂も動かない）。
+    pub def talking(w: World): Bool =
+        UiDialog.isOpen(w#dialog)
+
+    // ── 誰の声か（字と色を分ける唯一の手がかり） ──
+
+    /// 女の子の声の印。UiDialog.Line#speaker に入れて、View がこれで字を選ぶ。
+    pub def girlVoice(): String = "girl"
+
+    /// いま出ている言葉が女の子の物か（人魂の声なら false）。
+    pub def girlTalking(w: World): Bool =
+        UiDialog.currentLine(w#dialog)
+            |> Option.map(line -> line#speaker == girlVoice())
+            |> Option.getWithDefault(false)
+
+    /// 女の子のひとりごとを開く（1 行 = 1 回の送り）。空なら開かない。
+    def girlSays(lines: List[String], w: World): World =
+        if (List.isEmpty(lines)) w
+        else { dialog = UiDialog.openWith(lines |> List.map(line ->
+                   { speaker = girlVoice(), body = RichText.plain(line) :: Nil })) | w }
+
+    // ── 目覚めの振り付け（倒れている → しゃがむ → 首を振る → 喋り出す） ──
+    // 間（ため）を取るために、姿勢の変わり目を秒で決め打ちする。演出の振り付けなので
+    // Doc へは出さない（View のコマ選びもこの表を見る）。
+
+    /// 倒れたまま動かない時間の終わり。
+    pub def wakeLieUntil(): Float64 = 1.2
+
+    /// しゃがみ込んで、じっとしている時間の終わり。
+    pub def wakeCrouchUntil(): Float64 = 2.1
+
+    /// 首を振り終える時刻（コマ数 × 拍 × 2 巡）。
+    /// 振り続けると目を覚ました人ではなく、こわれた人形に見えるので 2 巡で止める。
+    pub def wakeShakeUntil(): Float64 =
+        wakeCrouchUntil() + wakeShakeBeat() * Int32.toFloat64(wakeShakeFrames()) * 2.0
+
+    /// 首振りのコマ数（素材は座り込んで首を振る 3 コマ）。
+    pub def wakeShakeFrames(): Int32 = 3
+
+    /// 首振りの 1 コマぶんの拍。
+    pub def wakeShakeBeat(): Float64 = 0.2
+
+    /// 喋り出す時刻（振り終えてからもうひと呼吸おく）。
+    pub def wakeSpeakAt(): Float64 = wakeShakeUntil() + 0.75
+
+    /// 振り付けが喋り出す時刻まで来たら、倒れたままのひとりごとを開く。
+    def wakeUp(w: World): World =
+        if (w#risen or w#openingSaid or w#wakeClock < wakeSpeakAt()) w
+        else { openingSaid = true | w } |> girlSays(w#game#opening)
+
+    /// いま 1 マスを渡っている途中か（渡り終えていれば止まっている）。
+    pub def moving(w: World): Bool =
+        w#moveT < 1.0
+
+    /// 一歩を踏み出す。まず向きを変え、行き先に足を出せれば渡り始める。
+    /// 足を出せなければ向きだけ変わる（壁の前で足踏みしない）。
+    pub def beginStep(direction: Dir4.Dir4, w: World): World =
+        if (not w#risen) w
+        else {
+        let faced = { facing = direction | w };
+        let target = Grid.neighborOf(w#girl, direction);
+        if (walkable(target, faced))
+            { prev = w#girl, girl = target, moveT = 0.0,
+              steps = w#steps + 1, walking = true | faced }
+        else
+            faced
+        }
+
+    /// 渡り終えたマスで起きること。穴なら落ちる［遷移: Play→Fallen］、
+    /// 出口なら別の部屋へ移る。どちらでもなければ、ただ立つ。
+    def arrive(w: World): World =
+        let landed = { prev = w#girl, moveT = 1.0 | w } |> takeTorch;
+        if (MapDoc.pitAt(landed#girl, landed#map))
+            { phase = Phase.Fallen, walking = false | landed }
+        else
+            match MapDoc.exitAt(landed#girl, landed#map) {
+                case None       => landed
+                case Some(exit) => enterRoom(exit, landed)
+            }
+
+    /// 立ったマスに懐中電灯が落ちていれば拾う。一度拾えば部屋を移っても持ったまま。
+    /// 拾った拍に喜びのひとりごとが出て、言い終えてからひと呼吸おいて明かりが点く。
+    pub def takeTorch(w: World): World =
+        if (w#hasTorch or not torchAt(w#girl, w)) w
+        else { hasTorch = true, torchClock = 0.0 | w } |> girlSays(w#game#found)
+
+    /// 拾ってから明かりが点くまでの間（秒）。スイッチを探す手つきぶんの、ため。
+    pub def torchClickAt(): Float64 = 0.85
+
+    /// ためが済んだら明かりを点ける。点いた拍は AudioView がスイッチの音を鳴らす。
+    def lightTorch(w: World): World =
+        if (not w#hasTorch or w#torchLit or w#torchClock < torchClickAt()) w
+        else { torchLit = true | w }
+
+    /// そのマスに（まだ拾っていない）懐中電灯が落ちているか。
+    pub def torchAt(cell: Grid.Cell, w: World): Bool =
+        not w#hasTorch and w#map#props |> List.exists(p ->
+            p#kind == "torch" and p#cell#x == cell#x and p#cell#y == cell#y)
+
+    /// 出口の行き先へ移る。行き先の部屋が無ければ動かない（fail-open）。
+    def enterRoom(exit: MapDoc.Exit, w: World): World =
+        match Rooms.byId(w#rooms, exit#toRoom) {
+            case None       => w
+            case Some(room) =>
+                { map = room, girl = exit#entry, prev = exit#entry, moveT = 1.0,
+                  walking = false, soul = soulOf(room, w#kind),
+                  dialog = UiDialog.closed(), spoken = 0 | w }
+        }
+
+    /// 一歩を渡り終えるまで進める（テストと bake の脚本用。実機は step が拍ごとに進める）。
+    pub def stepOnce(direction: Dir4.Dir4, w: World): World =
+        let started = beginStep(direction, w);
+        if (moving(started)) arrive(started) else started
+
+    /// 毎フレーム: 時計を進め、歩いている場面なら渡りを進める。
+    /// 炎の揺らぎと壁の時計は表紙でも落下画面でも動くので、時計はどの場面でも進む。
+    /// 目覚めの時計だけは歩き出してから進める — 表紙で進めてしまうと、
+    /// 決定を押す前に演出が済んでしまい、はじめてからもう一度流れる（二度流れて見える）。
+    pub def step(direction: Option[Dir4.Dir4], dt: Float64, w: World): World =
+        let waking = match w#phase {
+            case Phase.Play => not w#risen
+            case _          => false
+        };
+        let ticked = { elapsed = w#elapsed + dt,
+                       wakeClock = if (waking) w#wakeClock + dt else w#wakeClock,
+                       torchClock =
+                           if (w#hasTorch and not w#torchLit and not talking(w))
+                               w#torchClock + dt
+                           else w#torchClock | w };
+        match ticked#phase {
+            case Phase.Play =>
+                let woken = wakeUp(ticked) |> lightTorch;
+                if (talking(woken))
+                    // 言葉が出ているあいだは足も人魂も止まる（読ませるのがルール）。
+                    { dialog = UiDialog.step({ cps = woken#kind#cps }, dt, woken#dialog) | woken }
+                else
+                    woken |> advance(dt) |> startNext(direction) |> animate(direction, dt)
+                        |> driftSoul(dt)
+            case _ => ticked
+        }
+
+    /// 渡りを dt ぶん進める。渡り切ったらそのマスで起きることを済ませる。
+    def advance(dt: Float64, w: World): World =
+        if (not moving(w)) w
+        else {
+            let t = w#moveT + dt / Float64.max(0.001, secondsPerTile(w));
+            if (t >= 1.0) arrive({ moveT = 1.0 | w }) else { moveT = t | w }
+        }
+
+    /// 止まっていて向きが押されていれば、次の一歩を踏み出す。
+    /// 渡り終えた拍でそのまま次へ続くので、押しっぱなしでは止まらずに歩き続ける
+    /// — 部屋を移った直後も同じ（足踏みさせない）。階段を押しっぱなしで往復しないのは、
+    /// 上った先では階段の口が背中側に来るように出口を置いてあるから（間取りの仕事）。
+    def startNext(direction: Option[Dir4.Dir4], w: World): World =
+        match (direction, moving(w), w#phase) {
+            case (Some(d), false, Phase.Play) => beginStep(d, w)
+            case _                            => w
+        }
+
+    /// 足を動かしているか。渡っている間か向きが押されている間だけ真。
+    /// コマ送りは歩数で回すので、ここに時計は要らない。
+    def animate(direction: Option[Dir4.Dir4], _dt: Float64, w: World): World =
+        { walking = moving(w) or not Option.isEmpty(direction) | w }
+
+    // ── 人魂の漂い（ゆっくり 1 マスずつ・向きは種から決まるので毎回同じ道をたどる） ──
+
+    /// 人魂を dt ぶん進める。渡っている途中なら渡りを進め、留まっているなら
+    /// 次の一歩までの残り秒を減らし、0 になったら next の向きへ踏み出す。
+    def driftSoul(dt: Float64, w: World): World =
+        match w#soul {
+            case None    => w
+            case Some(s) => { soul = Some(if (s#moveT < 1.0) glide(dt, w, s) else linger(dt, w, s)) | w }
+        }
+
+    def glide(dt: Float64, w: World, s: Soul): Soul =
+        let t = s#moveT + dt / Float64.max(0.001, KindDoc.soulSecondsPerTile(w#kind));
+        if (t >= 1.0) { moveT = 1.0, prev = s#cell, restGauge = w#kind#soulRest | s }
+        else { moveT = t | s }
+
+    /// 留まっている人魂。残り秒が尽きたら次の一歩へ。行けない向きを引いたらもう一度留まる
+    /// （種は 1 つ進むので、次の拍では違う向きを引く — 壁の隅で固まらない）。
+    def linger(dt: Float64, w: World, s: Soul): Soul =
+        let rest = Clock.countdown(s#restGauge, dt);
+        if (rest > 0.0) { restGauge = rest | s }
+        else {
+            let hops = s#hops + 1;
+            let target = Grid.neighborOf(s#cell, driftDir(hops));
+            if (soulCanDrift(target, w))
+                { cell = target, prev = s#cell, moveT = 0.0, hops = hops,
+                  restGauge = w#kind#soulRest | s }
+            else
+                { hops = hops, restGauge = w#kind#soulRest | s }
+        }
+
+    /// 何度目の一歩かから向きを決める。乱数の種を持たず座標のばらつき（Hash01）で引くので、
+    /// 同じ場面を焼けば同じ道をたどる（golden が効く）。
+    def driftDir(hops: Int32): Dir4.Dir4 =
+        let r = Hash01.at(hops, 977);
+        if (r < 0.25) Dir4.Up
+        else if (r < 0.5) Dir4.Down
+        else if (r < 0.75) Dir4.Left
+        else Dir4.Right
+
+    /// 人魂がそのマスに居るか（渡っている途中は行き先のマスに居るとみなす）。
+    pub def soulAt(cell: Grid.Cell, w: World): Bool =
+        match w#soul {
+            case None    => false
+            case Some(s) => MapDoc.sameCell(s#cell, cell)
+        }
+
+    // ── 決定（はじめる・やり直す・話しかける）の規則 ──
+
+    /// 決定 1 回分。表紙では歩き出し［遷移: Title→Play］、
+    /// 落ちたあとははじめからやり直す［遷移: Fallen→Play］。
+    /// 廊下では、言葉が出ていれば送り（途中なら全部出す・出し終えていれば閉じる）、
+    /// 出ていなければ目の前の人魂に話しかける。
+    pub def confirm(w: World): World =
+        match w#phase {
+            case Phase.Title  => begin(w)
+            case Phase.Fallen => begin(w)
+            case Phase.Play   =>
+                if (talking(w)) advanceTalk(w)
+                else speakTo(Grid.neighborOf(w#girl, w#facing), w)
+        }
+
+    /// 言葉を 1 つ送る。人魂の言葉を**はじめて**聞き終えて閉じた拍だけ、女の子が返す
+    /// （部屋の soul#reply）。2 度目からは黙る — 同じ驚きを毎回繰り返すと嘘くさいので。
+    def advanceTalk(w: World): World =
+        let stepped = { dialog = UiDialog.advance(w#dialog) | w } |> rise;
+        if (talking(stepped) or girlTalking(w) or w#spoken != 1) stepped
+        else match w#map#soul {
+            case None           => stepped
+            case Some(declared) => girlSays(declared#reply, stepped)
+        }
+
+    /// 倒れたままのひとりごとを言い終えた拍で起き上がり、続けて起き上がりの言葉を言う。
+    /// [遷移: 倒れている→歩ける]
+    def rise(w: World): World =
+        if (w#risen or talking(w) or not w#openingSaid) w
+        else { risen = true | w } |> girlSays(w#game#rising)
+
+    /// 目の前のマスに人魂が居れば話しかける。居なければ何も起きない。
+    /// 言葉は宣言してある順に 1 つずつ出て、最後まで行ったら先頭へ戻る。
+    def speakTo(cell: Grid.Cell, w: World): World =
+        match (w#soul, w#map#soul) {
+            case (Some(_), Some(declared)) =>
+                if (not soulAt(cell, w) or List.isEmpty(declared#lines)) w
+                else {
+                    let index = Int32.modulo(w#spoken, List.length(declared#lines));
+                    let line = List.nth(index, declared#lines) |> Option.getWithDefault("");
+                    { dialog = UiDialog.openWith(
+                          { speaker = "", body = RichText.plain(line) :: Nil } :: Nil),
+                      spoken = w#spoken + 1 | w }
+                }
+            case _ => w
+        }
+
+    // ── Doc の差し替え（保存即反映） ──
+
+    /// 部屋の差し替え。いま居る部屋を同じ id で引き直し、立っているマスが板壁に
+    /// なってしまったら出発点へ戻す（編集がその場で画面に出て、はまらない）。
+    pub def withRooms(rooms: List[MapDoc.Doc], w: World): World =
+        let w1 = { rooms = rooms, map = Rooms.byIdOrFirst(rooms, w#map#id) | w };
+        let stopped = { girl = w1#girl, prev = w1#girl, moveT = 1.0,
+                        soul = soulOf(w1#map, w1#kind) | w1 };
+        if (walkable(stopped#girl, stopped)) stopped else begin(stopped)
+
+    pub def withGame(game: GameDoc.Doc, w: World): World = { game = game | w }
+
+    pub def withKind(kind: KindDoc.Doc, w: World): World = { kind = kind | w }
+
+    /// 色票の差し替え。アトラスはテーマの色で焼いてあるので、一緒に焼き直す。
+    pub def withTheme(theme: ThemeDoc.Doc, w: World): World =
+        { theme = theme, pxAtlas = bakeAtlas(w#sprites, theme),
+          pxAtlasGen = w#pxAtlasGen + 1 | w }
+
+    pub def withFloor(floor: FloorDoc.Doc, w: World): World = { floor = floor | w }
+
+    pub def withSprites(sprites: PxSpriteDoc.Doc, w: World): World =
+        { sprites = sprites, pxAtlas = bakeAtlas(sprites, w#theme),
+          pxAtlasGen = w#pxAtlasGen + 1 | w }
+
+    pub def withTerrain(terrain: TerrainDoc.Doc, w: World): World = { terrain = terrain | w }
+
+    /// 効果音のつまみの差し替え。音量（volume / master）は次のフレームから実行中の音に効く
+    /// — 焼き直しも再起動も要らない（Audio.setVolume に渡すだけなので）。
+    /// 高さや速さなど音そのものを作り替えるつまみは、焼き直して起動し直すまで変わらない。
+    pub def withSfxTune(tune: { master = Float64, sounds = Map[String, SfxTuneDoc.Tune] },
+                        w: World): World = { sfxTune = tune | w }
+
+    /// 効果音の名前（project.json の sounds と同じ並び）。
+    pub def soundNames(): List[String] =
+        "step1" :: "step2" :: "tick" :: "tock" :: "click" :: Nil
+
+    /// 焼いた WAV のありか（実行中の読み直しに渡すパス）。
+    pub def soundPath(name: String): String = "assets/sfx/${name}.wav"
+
+    /// 音を作り替えるつまみ（音量以外）の指紋。これが変わったら焼き直しが要る、と分かる。
+    /// 音量は実行中に効くので指紋に入れない — 音量を触っただけで焼き直さないため。
+    pub def sfxShapeFingerprint(w: World): String =
+        soundNames() |> List.map(name -> {
+            let t = SfxTuneDoc.tuneOf(w#sfxTune#sounds, name);
+            "${name}:${t#pitch},${t#speed},${t#bright},${t#attack},${t#release},"
+                + "${t#room},${t#grain},${t#balance}"
+        }) |> List.join("|")
+
+    /// いま鳴らすべき音量の表（音の名前 → gain）。project.json の sounds と同じ名前で引く。
+    pub def volumes(w: World): List[(String, Float64)] =
+        soundNames()
+            |> List.map(name -> {
+                let tune = SfxTuneDoc.tuneOf(w#sfxTune#sounds, name);
+                (name, clamp01(tune#volume))
+            })
+
+    pub def masterVolume(w: World): Float64 = clamp01(w#sfxTune#master)
+
+    def clamp01(v: Float64): Float64 = Float64.max(0.0, Float64.min(1.0, v))
+}

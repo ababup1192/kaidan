@@ -1,0 +1,78 @@
+{
+  "//": "kaidan.floor.json の形の宣言（Studio の sections 方言）。床板の寸法と濃さだけ Doc に置き、板の並べ方（段違い張り）と木目の走らせ方はコード側。色は kaidan.theme.json の floor から導くので、ここは 0〜1 の濃さだけ。",
+  "version": 1,
+  "sections": {
+    "plankWidth": {
+      "kind": "field",
+      "type": "float",
+      "label": "板 1 枚の幅（px。8 = 1 マスに 2 枚通る）",
+      "order": 1,
+      "min": 2,
+      "max": 16,
+      "default": 8.0
+    },
+    "plankMin": {
+      "kind": "field",
+      "type": "float",
+      "label": "板 1 枚の長さの下限（px。短くすると煉瓦積みに見えてくる）",
+      "order": 2,
+      "min": 8,
+      "max": 1024,
+      "default": 96.0
+    },
+    "plankVar": {
+      "kind": "field",
+      "type": "float",
+      "label": "板の長さのばらつき（px。0 で全部同じ長さ）",
+      "order": 3,
+      "min": 0,
+      "max": 1024,
+      "default": 96.0
+    },
+    "tone": {
+      "kind": "field",
+      "type": "float",
+      "label": "板ごとの色みのばらつき（0 = 全部同じ色）",
+      "order": 4,
+      "min": 0,
+      "max": 1,
+      "default": 0.055
+    },
+    "seam": {
+      "kind": "field",
+      "type": "float",
+      "label": "板と板の間の溝の暗さ",
+      "order": 5,
+      "min": 0,
+      "max": 1,
+      "default": 0.34
+    },
+    "butt": {
+      "kind": "field",
+      "type": "float",
+      "label": "木口（板の端の縦線）の暗さ",
+      "order": 6,
+      "min": 0,
+      "max": 1,
+      "default": 0.22
+    },
+    "grainDark": {
+      "kind": "field",
+      "type": "float",
+      "label": "木目の暗い筋の濃さ",
+      "order": 7,
+      "min": 0,
+      "max": 1,
+      "default": 0.10
+    },
+    "grainLight": {
+      "kind": "field",
+      "type": "float",
+      "label": "木目の明るい筋の濃さ",
+      "order": 8,
+      "min": 0,
+      "max": 1,
+      "default": 0.06
+    }
+  }
+}

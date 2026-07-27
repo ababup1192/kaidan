@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "note": "セル文字→質感の表（rows の 1 文字ずつが、ここの char に対応する質感で塗られる）。色は #rrggbb か @キー（kaidan.theme.json の色を参照）。板壁は角を四角く（style=square）、穴は割れた床板に見えるよう角を混ぜて揺らす（style=mix・jitter 大きめ）。いじると何が変わるか: styleMix=角の丸/四角の混ざり具合、jitter=ふちのごつごつ、mottle=セルごとの明度ゆらぎ、edgeWidth=フチの太さ、height.lift=板壁の持ち上げ高さ。各欄の意味は terrain.schema.json の label に。",
+  "styleMix": { "round": 0.15, "square": 0.65 },
+  "entries": [
+    { "char": "#", "name": "板壁",
+      "fill": "@wall",
+      "edge": { "top": "@wallTop", "side": "@wallSide", "shade": "@wallShade" },
+      "edgeWidth": 2.5, "style": "square", "jitter": 0.15, "mottle": 0.06,
+      "height": { "lift": 10.0, "front": "@wallFront", "shade": "@wallShade",
+                  "clipToFloor": true } },
+    { "char": "o", "name": "穴（床がぬけた）",
+      "fill": "@pit",
+      "edge": { "top": "@pitRim", "side": "@pitRim", "shade": "@pitShade" },
+      "edgeWidth": 2.5, "style": "diamond", "jitter": 1.0, "mottle": 0.0 }
+  ]
+}

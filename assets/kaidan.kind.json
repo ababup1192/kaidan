@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "note": "手触りの数値。いじると何が変わるか: moveSpeed=移動速度（RPGツクール2000 と同じ 1〜6。4 が標準で 1 マス 8 フレーム = 0.133 秒、1 段上げるごとに倍の速さ）、darkness=闇の濃さ（懐中電灯を拾う前。1 に近づけるほど何も見えない）、torchDarkness=懐中電灯を拾ったあとの闇の濃さ（darkness より小さくすると、拾った瞬間に廊下がうっすら見えるようになる）、torchRadius=光の筋が届く距離（px）、torchSpread=光の筋の広がり（1 周を 1 とした割合）、torchGlow=光の筋の濃さ、soulSpeed=人魂の移動速度（同じ 1〜6）、soulRest=人魂が次の一歩まで留まる秒数、cps=言葉が出る速さ（1 秒あたりの文字数）。各欄の意味は kind.schema.json の label に。",
+  "moveSpeed": 4,
+  "darkness": 0.7,
+  "torchDarkness": 0.72,
+  "torchRadius": 88,
+  "torchSpread": 0.16,
+  "torchGlow": 0.3,
+  "soulSpeed": 1,
+  "soulRest": 2.02,
+  "cps": 8.7
+}

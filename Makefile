@@ -1,0 +1,93 @@
+# ゲーム開発の入口。
+#   make run    … ゲームを起動する（窓が開く）
+#   make debug  … 保存即反映(watchFile)と F8 を有効にして起動
+#   make test   … テストを実行する
+#   make check  … 型検査だけ走らせる（一番速い確認）
+#   make bake   … ギャラリー PNG を焼く（決定的。先に palette を作り直す）
+#   make palette … Studio 用の色の写し(assets/kaidan.palette.json)を作り直す
+#   make lint-font … 画面に出す字がフォントで描けるか検査する（空のグリフを見張る）
+#   make analyze-sfx … 録音素材（assets/sfx/source/）を分析して音の記述
+#                      (assets/kaidan.sfx.json) を作り直す（要 numpy・ffmpeg）
+#   make bench  … 焼いた絵と音を golden とバイト比較する
+#   make golden … いまの gallery と assets/sfx を golden として祝福する
+#   make atelier-preview … atelier/ の候補と assets/ の現行を debug/atelier/ に焼く
+#   make font-candidates … atelier/fonts/*.ttf の候補を女の子の言葉の見本で debug/fonts/ に焼く
+#
+# Flix コンパイラはエンジンリポの bin/flix ラッパ経由で呼ぶ（devbox shell の外でも動く）。
+# ラッパが nix store の flix.jar 解決と JVM フラグ（-XstartOnFirstThread、test/Bake の
+# headless）を面倒みるので、ここでは素の $(FLIX) を呼ぶだけでよい。
+# エンジンの場所が違うときは `make run ENGINE=/path/to/flix_game_engine` で上書きする。
+ENGINE ?= /Users/abab/Desktop/flix_game_engine
+FLIX   := $(ENGINE)/bin/flix
+
+.PHONY: run debug test build check bake gallery-sounds bake-server bench golden atelier-preview font-candidates palette lint-font analyze-sfx
+
+run:
+	$(FLIX) run
+
+debug:
+	DEBUG=true $(FLIX) run
+
+test:
+	JAVA_TOOL_OPTIONS="-Djava.awt.headless=true" $(FLIX) test
+
+build:
+	$(FLIX) build
+
+check:
+	$(FLIX) check
+
+lint-font:
+	python3 tools/lint-font.py
+
+# 記述（kaidan.sfx.json）は生成物。素材や切り出し秒数を変えたらここで作り直す。
+# WAV へ焼くのは Flix 側（make bake の SfxBake）で、こちらは分析だけ。
+analyze-sfx:
+	/opt/homebrew/bin/python3 tools/sfx-analyze.py
+
+palette:
+	JAVA_TOOL_OPTIONS="-Djava.awt.headless=true" $(FLIX) run --entrypoint Palette.write
+
+
+bake: palette
+	JAVA_TOOL_OPTIONS="-Djava.awt.headless=true" $(FLIX) run --entrypoint Bake.all
+
+# 音だけを焼き直す。Studio の「焼き直す」から呼ばれる —
+# 絵まで焼くと待ち時間が長く、つまみを詰める手が止まる。
+gallery-sounds:
+	JAVA_TOOL_OPTIONS="-Djava.awt.headless=true" $(FLIX) run --entrypoint SfxBake.all
+
+# 常駐の焼き係。エディタが立ち上げっぱなしにして「この値で焼いて」と頼む口。
+# 立ち上げ（コンパイル + JVM）が 1 回で済むので、2 回目以降は合成の時間だけになる。
+# 画面もフォントもテクスチャも持たないので、ゲーム本体よりずっと軽い。
+# 10 分放置すると自分から終わる（BakeService）。
+# メモリの上限は掛けない: flix run は同じ JVM でコンパイルもするので、
+# 焼くのに十分な上限でもコンパイラが窒息する（上限を掛けるならビルド済みの成果物に）。
+bake-server:
+	JAVA_TOOL_OPTIONS="-Djava.awt.headless=true" $(FLIX) run --entrypoint SfxPreview.main
+
+# 音も絵と同じくバイト比較する。bakeSet は乱数を持たない(番号のハッシュだけ)ので、
+# 焼き直せば必ず同じバイトになる — 形づけ(SfxShape)を触ったのに音を変えたつもりが無い、
+# という取り違えはここで止まる。
+bench: bake
+	@ok=1; for f in gallery/*.png; do \
+		name=$$(basename $$f); \
+		if cmp -s $$f golden/$$name; then echo "bench OK: $$name"; \
+		else echo "bench DIFF: $$name"; ok=0; fi; \
+	done; \
+	for f in assets/sfx/*.wav; do \
+		name=$$(basename $$f); \
+		if cmp -s $$f golden/sfx/$$name; then echo "bench OK: sfx/$$name"; \
+		else echo "bench DIFF: sfx/$$name"; ok=0; fi; \
+	done; [ $$ok -eq 1 ]
+
+golden:
+	cp gallery/*.png golden/
+	mkdir -p golden/sfx && cp assets/sfx/*.wav golden/sfx/
+	@echo "blessed: golden/*.png and golden/sfx/*.wav updated"
+
+font-candidates:
+	JAVA_TOOL_OPTIONS="-Djava.awt.headless=true" $(FLIX) run --entrypoint Bake.fontCandidates
+
+atelier-preview:
+	JAVA_TOOL_OPTIONS="-Djava.awt.headless=true" $(FLIX) run --entrypoint Bake.atelier

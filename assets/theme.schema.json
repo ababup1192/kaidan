@@ -1,0 +1,178 @@
+{
+ "//": "kaidan.theme.json の形の宣言（Studio の sections 方言）。色 1 つ = kind field / type color のセクション 1 つ。幕の暗さも世界の空気なのでここに置く。派生色（木目の筋・板壁の上端・穴のふち・髪のつや）はコードで導く（独自の色を増やさない）。",
+ "version": 1,
+ "sections": {
+  "dark": {
+   "kind": "field",
+   "type": "color",
+   "label": "光の届かない闇（背景）",
+   "order": 1,
+   "required": true
+  },
+  "floor": {
+   "kind": "field",
+   "type": "color",
+   "label": "床板の木目",
+   "order": 2,
+   "required": true
+  },
+  "wall": {
+   "kind": "field",
+   "type": "color",
+   "label": "板壁",
+   "order": 3,
+   "required": true
+  },
+  "pit": {
+   "kind": "field",
+   "type": "color",
+   "label": "穴の底",
+   "order": 4,
+   "required": true
+  },
+  "candle": {
+   "kind": "field",
+   "type": "color",
+   "label": "灯りの暖色（掛け時計の真鍮・画面の文言）",
+   "order": 5,
+   "required": true
+  },
+  "torch": {
+   "kind": "field",
+   "type": "color",
+   "label": "懐中電灯の光（レンズの色もここから導く）",
+   "order": 6,
+   "required": true
+  },
+  "torchShell": {
+   "kind": "field",
+   "type": "color",
+   "label": "懐中電灯の本体の赤（先の黒い筒はここから導く）",
+   "order": 7,
+   "required": true
+  },
+  "paper": {
+   "kind": "field",
+   "type": "color",
+   "label": "文字の色（明）",
+   "order": 6,
+   "required": true
+  },
+  "ink": {
+   "kind": "field",
+   "type": "color",
+   "label": "輪郭と瞳",
+   "order": 7,
+   "required": true
+  },
+  "hair": {
+   "kind": "field",
+   "type": "color",
+   "label": "女の子の髪",
+   "order": 8,
+   "required": true
+  },
+  "skin": {
+   "kind": "field",
+   "type": "color",
+   "label": "女の子の肌",
+   "order": 9,
+   "required": true
+  },
+  "dress": {
+   "kind": "field",
+   "type": "color",
+   "label": "女の子のワンピース",
+   "order": 10,
+   "required": true
+  },
+  "ribbon": {
+   "kind": "field",
+   "type": "color",
+   "label": "女の子のリボン",
+   "order": 11,
+   "required": true
+  },
+  "water": {
+   "kind": "field",
+   "type": "color",
+   "label": "水槽の水",
+   "order": 12,
+   "required": true
+  },
+  "plant": {
+   "kind": "field",
+   "type": "color",
+   "label": "草木の緑（鉢植え・水草）",
+   "order": 12,
+   "required": true
+  },
+  "board": {
+   "kind": "field",
+   "type": "color",
+   "label": "黒板の面",
+   "order": 12,
+   "required": true
+  },
+  "soul": {
+   "kind": "field",
+   "type": "color",
+   "label": "人魂の青白い光",
+   "order": 17,
+   "required": true
+  },
+  "blood": {
+   "kind": "field",
+   "type": "color",
+   "label": "人魂の言葉の赤（字の面。フチは暗くして導く）",
+   "order": 18,
+   "required": true
+  },
+  "titleVeil": {
+   "kind": "field",
+   "type": "float",
+   "label": "表紙の幕の暗さ（0 = 素通し、1 = 真っ暗）",
+   "order": 19,
+   "min": 0,
+   "max": 1,
+   "default": 0.55
+  },
+  "fallenVeil": {
+   "kind": "field",
+   "type": "float",
+   "label": "落下画面の幕の暗さ（0 = 素通し、1 = 真っ暗）",
+   "order": 20,
+   "min": 0,
+   "max": 1,
+   "default": 0.7
+  },
+  "deskTop": {
+   "kind": "field",
+   "type": "color",
+   "label": "児童机の天板（橙）",
+   "order": 13,
+   "required": true
+  },
+  "deskPipe": {
+   "kind": "field",
+   "type": "color",
+   "label": "児童机の脚のパイプ（青灰）",
+   "order": 14,
+   "required": true
+  },
+  "podiumTop": {
+   "kind": "field",
+   "type": "color",
+   "label": "教卓の天板（木）",
+   "order": 15,
+   "required": true
+  },
+  "podiumFrame": {
+   "kind": "field",
+   "type": "color",
+   "label": "教卓の枠（黒）",
+   "order": 16,
+   "required": true
+  }
+ }
+}
