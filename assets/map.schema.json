@@ -1,5 +1,5 @@
 {
- "//": "廊下 1 枚（*.map.json）の形の宣言（sections 方言）。1 ファイル = 1 部屋。rows は '#'=板壁 '.'=床板 'o'=穴（知らない文字は床板）。穴は壁と違って歩いて入れてしまい、踏むと落ちる（いまの間取りには置いていない）。出口は踏むと別の部屋へ移る — 階段も出口で移る（絵は props の stairs / stairsDown）。soul を宣言すると青白い人魂が漂い、話しかけると lines の言葉が順に出る。どの規則もコード（World）側。",
+ "//": "廊下 1 枚（*.map.json）の形の宣言（sections 方言）。1 ファイル = 1 部屋。rows は '#'=板壁 '.'=床板 'o'=穴（知らない文字は床板）。穴は壁と違って歩いて入れてしまい、踏むと落ちる（いまの間取りには置いていない）。出口は踏むと別の部屋へ移る — 階段も出口で移る（絵は props の stairs / stairsDown）。soul を宣言すると青白い人魂が漂い、話しかけると lines の言葉が順に出る。どの規則もコード（World）側。 探索の筋はここに書く: props の key（name = 鍵の名前）を決定キーで調べて取ると、同じ名前を needs に書いた出口の錠が開き、needs を書いた人魂は道を空ける。",
  "version": 1,
  "sections": {
   "note": {
@@ -36,7 +36,6 @@
      "type": {
       "enum": [
        "clock",
-       "scroll",
        "door",
        "blackboard",
        "blackboard2",
@@ -60,27 +59,43 @@
        "torch",
        "bench",
        "chemShelf",
+       "bookshelf",
+       "bookshelf2",
        "anatomy",
        "flask",
        "lamp",
-       "burner"
+       "burner",
+       "rack",
+       "key"
       ]
      },
-     "label": "何を（clock=振り子時計 / scroll=掛け軸 / door=引き戸 / blackboard・blackboard2=黒板（板書ちがい）/ staffboard=五線譜の黒板 / portraitA・portraitB=作曲家の肖像画 / stairs=上り階段 / stairsDown=下り階段 / desk=児童の机 / chair=椅子 / podium=教卓 / cabinet=ランドセルの棚 / tank=水槽・pot=植木鉢・books=積んだ本・globe=地球儀・bucket=バケツ（どれも棚の上に載る）/ vase=花瓶 / piano=グランドピアノ / torch=懐中電灯 / bench=実験台 / chemShelf=薬品棚 / anatomy=人体模型 / flask=三角フラスコ・lamp=アルコールランプ・burner=ガスバーナー（どれも実験台の天板に載る））",
+     "label": "何を（clock=振り子時計 / door=引き戸 / blackboard・blackboard2=黒板（板書ちがい）/ staffboard=五線譜の黒板 / portraitA・portraitB=作曲家の肖像画 / stairs=上り階段 / stairsDown=下り階段 / desk=児童の机 / chair=椅子 / podium=教卓 / cabinet=ランドセルの棚 / tank=水槽・pot=植木鉢・books=積んだ本・globe=地球儀・bucket=バケツ（どれも棚の上に載る）/ vase=花瓶 / piano=グランドピアノ / torch=懐中電灯 / bench=実験台 / chemShelf=薬品棚 / bookshelf・bookshelf2=図書室の本棚（並びちがい）/ anatomy=人体模型 / flask=三角フラスコ・lamp=アルコールランプ・burner=ガスバーナー・rack=試験管立て（どれも実験台の天板に載る）/ key=落ちている鍵（決定キーで調べると取れる。name がその鍵の名前で、絵も name で引く）",
      "order": 1,
      "required": true
+    },
+    "name": {
+     "type": "text",
+     "label": "鍵の名前（key のときだけ使う。出口・人魂の needs と同じ名前で開く。同じ名前のドット絵があればその絵で描く）",
+     "order": 2
+    },
+    "lines": {
+     "type": {
+      "list": "text"
+     },
+     "label": "手に入れた拍の言葉（空なら kaidan.game.json の keyFound）",
+     "order": 3
     },
     "x": {
      "type": "int",
      "label": "x",
-     "order": 2,
+     "order": 4,
      "min": 0,
      "required": true
     },
     "y": {
      "type": "int",
      "label": "y（掛ける物と階段は板壁ぎわのマス・床に置く物は床のマス）",
-     "order": 3,
+     "order": 5,
      "min": 0,
      "required": true
     }
@@ -123,6 +138,16 @@
      "order": 5,
      "min": 0,
      "required": true
+    },
+    "needs": {
+     "type": "text",
+     "label": "要る鍵の名前（空なら鍵いらず。持っていないと踏んでも移らず「かぎが かかってる」と出る）",
+     "order": 6
+    },
+    "needsLight": {
+     "type": "bool",
+     "label": "明かりが要る（真なら懐中電灯を持つまで先へ行けない）",
+     "order": 7
     }
    }
   },
@@ -155,6 +180,11 @@
      },
      "label": "はじめて聞いたあとの女の子のひとこと（別の字で出る。空なら何も言わない）",
      "order": 4
+    },
+    "needs": {
+     "type": "text",
+     "label": "この鍵を持つと道を空ける（空なら通せんぼしない。書くと人魂は漂わず、その場を守る）",
+     "order": 5
     }
    }
   }

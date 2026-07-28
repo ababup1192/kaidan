@@ -1,87 +1,96 @@
 {
-  "//": "kaidan.kind.json の形の宣言（Studio の sections 方言）。数値の初期値だけ Doc に置き、規則はコード側。moveSpeed は RPGツクール2000 の移動速度と同じ 1〜6（4 = 標準）。",
-  "version": 1,
-  "sections": {
-    "moveSpeed": {
-      "kind": "field",
-      "type": "int",
-      "label": "移動速度（ツクールと同じ 1〜6。4 = 標準 = 1マス 8フレーム）",
-      "order": 1,
-      "min": 1,
-      "max": 6,
-      "default": 4
-    },
-    "darkness": {
-      "kind": "field",
-      "type": "float",
-      "label": "闇の濃さ（懐中電灯を拾う前。1 で真っ暗）",
-      "order": 2,
-      "min": 0,
-      "max": 1,
-      "default": 0.62
-    },
-    "torchDarkness": {
-      "kind": "field",
-      "type": "float",
-      "label": "懐中電灯を拾ったあとの闇の濃さ（上の値より小さくすると拾った瞬間に見えるようになる）",
-      "order": 3,
-      "min": 0,
-      "max": 1,
-      "default": 0.42
-    },
-    "torchRadius": {
-      "kind": "field",
-      "type": "float",
-      "label": "光の筋が届く距離（px）",
-      "order": 4,
-      "min": 16,
-      "max": 240,
-      "default": 88
-    },
-    "torchSpread": {
-      "kind": "field",
-      "type": "float",
-      "label": "光の筋の広がり（1 周を 1 とした割合。1 で全周）",
-      "order": 5,
-      "min": 0.02,
-      "max": 1,
-      "default": 0.16
-    },
-    "torchGlow": {
-      "kind": "field",
-      "type": "float",
-      "label": "光の筋の濃さ",
-      "order": 6,
-      "min": 0,
-      "max": 1,
-      "default": 0.3
-    },
-    "soulSpeed": {
-      "kind": "field",
-      "type": "int",
-      "label": "人魂の移動速度（同じ 1〜6。遅いほど漂って見える）",
-      "order": 7,
-      "min": 1,
-      "max": 6,
-      "default": 2
-    },
-    "soulRest": {
-      "kind": "field",
-      "type": "float",
-      "label": "人魂が次の一歩まで留まる秒数",
-      "order": 8,
-      "min": 0,
-      "max": 10,
-      "default": 1.4
-    },
-    "cps": {
-      "kind": "field",
-      "type": "float",
-      "label": "言葉が出る速さ（1 秒あたりの文字数）",
-      "order": 9,
-      "min": 2,
-      "max": 60,
-      "default": 12
-    }
+ "//": "kaidan.kind.json の形の宣言（Studio の sections 方言）。数値の初期値だけ Doc に置き、規則はコード側。moveSpeed は RPGツクール2000 の移動速度と同じ 1〜6（4 = 標準）。",
+ "version": 1,
+ "sections": {
+  "moveSpeed": {
+   "kind": "field",
+   "type": "int",
+   "label": "移動速度（ツクールと同じ 1〜6。4 = 標準 = 1マス 8フレーム）",
+   "order": 1,
+   "min": 1,
+   "max": 6,
+   "default": 4
+  },
+  "sight": {
+   "kind": "field",
+   "type": "float",
+   "label": "見えるまわりの広さ（マス。懐中電灯を拾う前）",
+   "order": 2,
+   "min": 0.5,
+   "max": 12,
+   "default": 2.0
+  },
+  "torchSight": {
+   "kind": "field",
+   "type": "float",
+   "label": "懐中電灯を拾ったあとの広さ（マス）",
+   "order": 3,
+   "min": 0.5,
+   "max": 20,
+   "default": 5.0
+  },
+  "haze": {
+   "kind": "field",
+   "type": "float",
+   "label": "見えている円の中にも掛かる夜の暗さ（0 で昼のような床の色）",
+   "order": 4,
+   "min": 0,
+   "max": 1,
+   "default": 0.45
+  },
+  "darkness": {
+   "kind": "field",
+   "type": "float",
+   "label": "見える円の外の闇の濃さ（1 で真っ暗。円のふちは徐々に暗くなる）",
+   "order": 2,
+   "min": 0,
+   "max": 1,
+   "default": 0.94
+  },
+  "torchDarkness": {
+   "kind": "field",
+   "type": "float",
+   "label": "懐中電灯を拾ったあとの外の闇の濃さ",
+   "order": 3,
+   "min": 0,
+   "max": 1,
+   "default": 0.9
+  },
+  "torchGlow": {
+   "kind": "field",
+   "type": "float",
+   "label": "灯りのにじみの強さ（見える円のふちに乗る暖色）",
+   "order": 6,
+   "min": 0,
+   "max": 1,
+   "default": 0.3
+  },
+  "soulSpeed": {
+   "kind": "field",
+   "type": "int",
+   "label": "人魂の移動速度（同じ 1〜6。遅いほど漂って見える）",
+   "order": 7,
+   "min": 1,
+   "max": 6,
+   "default": 2
+  },
+  "soulRest": {
+   "kind": "field",
+   "type": "float",
+   "label": "人魂が次の一歩まで留まる秒数",
+   "order": 8,
+   "min": 0,
+   "max": 10,
+   "default": 1.4
+  },
+  "cps": {
+   "kind": "field",
+   "type": "float",
+   "label": "言葉が出る速さ（1 秒あたりの文字数）",
+   "order": 9,
+   "min": 2,
+   "max": 60,
+   "default": 12
   }
+ }
 }

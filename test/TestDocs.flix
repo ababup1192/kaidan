@@ -59,6 +59,24 @@ mod TestDocs {
              with2#soul |> Option.map(s -> List.length(s#reply)),
              replying#soul |> Option.map(s -> List.length(s#reply))))
 
+    @Test
+    def testMapKeysAndLocksFollowJson(): Unit \ Assert =
+        // 探索の筋（鍵の name・出口と人魂の needs）は JSON に追随し、
+        // 書かなければ空 = 錠なし・通せんぼなしに倒れる（fail-open）。
+        let text = "{\"version\":1,"
+            + " \"props\":[{\"kind\":\"key\",\"name\":\"stair\",\"x\":1,\"y\":1},"
+            + "            {\"kind\":\"desk\",\"x\":2,\"y\":1}],"
+            + " \"exits\":[{\"x\":3,\"y\":1,\"to\":\"hall9\",\"entryX\":0,\"entryY\":0,"
+            + "             \"needs\":\"stair\"}],"
+            + " \"soul\":{\"x\":4,\"y\":1, \"needs\":\"stair\"}}";
+        let doc = MapDoc.fromJson(text) |> Option.getWithDefault(MapDoc.defaults());
+        Assert.assertEq(
+            expected = (Some("stair"), Some(""), Some("stair"), Some("stair")),
+            (MapDoc.propAt({ x = 1, y = 1 }, doc) |> Option.map(p -> p#name),
+             MapDoc.propAt({ x = 2, y = 1 }, doc) |> Option.map(p -> p#name),
+             MapDoc.exitAt({ x = 3, y = 1 }, doc) |> Option.map(e -> e#needs),
+             doc#soul |> Option.map(s -> s#needs)))
+
     // ══════════════════════════════════════════════════════
     // GameDoc(始まりの部屋と文言)
     // ══════════════════════════════════════════════════════

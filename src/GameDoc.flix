@@ -9,7 +9,12 @@ mod GameDoc {
     /// startRoom = はじめの部屋の id、start = はじめに倒れているマス、
     /// opening = 倒れたまま言う言葉、rising = 起き上がってから言う言葉、
     /// found = 懐中電灯を拾った拍に言う言葉（言い終えてから明かりが点く）
-    /// （どちらも 1 つ = 1 回の送り。opening が空なら倒れずにすぐ立っている）。
+    /// （どちらも 1 つ = 1 回の送り。opening が空なら倒れずにすぐ立っている）、
+    /// keyFound = 鍵を手に入れた拍の言葉（鍵そのものが言葉を持たないときの受け皿）、
+    /// locked = 錠のかかった扉を押した拍の言葉（どの鍵が要るかは言わない — 探すのは遊ぶ人の仕事）、
+    /// unlocking = 持っている鍵で錠を開ける拍の言葉（開けたことが分かるように、
+    /// この一言が済んでから扉をくぐる）、
+    /// needLight = 明かりの要る出口を、手ぶらで押した拍の言葉。
     pub type alias Doc = {
         version = Int32,
         title = String,
@@ -21,7 +26,11 @@ mod GameDoc {
         start = Grid.Cell,
         opening = List[String],
         rising = List[String],
-        found = List[String]
+        found = List[String],
+        keyFound = List[String],
+        locked = List[String],
+        unlocking = List[String],
+        needLight = List[String]
     }
 
     pub def path(): String = "assets/kaidan.game.json"
@@ -37,7 +46,11 @@ mod GameDoc {
           start = { x = 2, y = 3 },
           opening = "……ここ どこ" :: "わたし 何して いたんだっけ……" :: Nil,
           rising = "うす暗いけど 歩いてみよう" :: "灯りに なる物 ないかな" :: Nil,
-          found = "よかったぁ……" :: "懐中電灯だ 電池も ありそう" :: Nil }
+          found = "よかったぁ……" :: "懐中電灯だ 電池も ありそう" :: Nil,
+          keyFound = "かぎだ……" :: "どこかの とびらの ものかな" :: Nil,
+          locked = "かぎが かかってる" :: Nil,
+          unlocking = "……あいた" :: Nil,
+          needLight = "まっくらで さきへ すすめない" :: "あかりに なる ものを さがそう" :: Nil }
 
     pub def fromJson(text: String): Option[Doc] =
         JsonCompat.parse(String.trim(text))
@@ -64,7 +77,19 @@ mod GameDoc {
               |> Option.getWithDefault(d#rising),
           found = Map.get("found", root)
               |> Option.flatMap(JsonCodec.decodeList(JsonCodec.expectString))
-              |> Option.getWithDefault(d#found) }
+              |> Option.getWithDefault(d#found),
+          keyFound = Map.get("keyFound", root)
+              |> Option.flatMap(JsonCodec.decodeList(JsonCodec.expectString))
+              |> Option.getWithDefault(d#keyFound),
+          locked = Map.get("locked", root)
+              |> Option.flatMap(JsonCodec.decodeList(JsonCodec.expectString))
+              |> Option.getWithDefault(d#locked),
+          unlocking = Map.get("unlocking", root)
+              |> Option.flatMap(JsonCodec.decodeList(JsonCodec.expectString))
+              |> Option.getWithDefault(d#unlocking),
+          needLight = Map.get("needLight", root)
+              |> Option.flatMap(JsonCodec.decodeList(JsonCodec.expectString))
+              |> Option.getWithDefault(d#needLight) }
 
     def cellFromJson(json: Json): Option[Grid.Cell] =
         JsonCodec.expectObject(json) |> Option.map(obj ->

@@ -1,27 +1,124 @@
 {
-  "//": "kaidan.game.json の形の宣言（sections 方言）。ゲーム全体の始まり（どの廊下のどのマスから）と、画面に出る文言だけ。廊下の形は部屋ごとの *.map.json 側。",
-  "version": 1,
-  "sections": {
-    "note":       { "kind": "field", "type": "text", "label": "メモ", "order": 1, "widget": "multiline" },
-    "title":      { "kind": "field", "type": "text", "label": "題名（表紙）", "order": 2 },
-    "subtitle":   { "kind": "field", "type": "text", "label": "表紙の一行", "order": 3 },
-    "hint":       { "kind": "field", "type": "text", "label": "表紙の操作ヒント", "order": 4 },
-    "fallen":     { "kind": "field", "type": "text", "label": "落ちたときの一行", "order": 5 },
-    "fallenHint": { "kind": "field", "type": "text", "label": "落ちたときの操作ヒント", "order": 6 },
-
-    "opening": { "kind": "field", "type": { "list": "text" }, "label": "倒れたまま言うひとりごと（1 つ = 1 回の送り。空なら倒れずに始まる）", "order": 7 },
-    "rising": { "kind": "field", "type": { "list": "text" }, "label": "起き上がってから言うひとりごと", "order": 8 },
-    "found": { "kind": "field", "type": { "list": "text" }, "label": "懐中電灯を拾った拍のひとりごと（言い終えてから明かりが点く）", "order": 9 },
-
-    "startRoom": { "kind": "field", "type": "text", "label": "はじめの部屋（id）", "order": 10, "required": true },
-
-    "start": {
-      "kind": "record",
-      "label": "はじめに立つマス",
-      "fields": {
-        "x": { "type": "int", "label": "x", "order": 1, "min": 0 },
-        "y": { "type": "int", "label": "y", "order": 2, "min": 0 }
-      }
+ "//": "kaidan.game.json の形の宣言（sections 方言）。ゲーム全体の始まり（どの廊下のどのマスから）と、画面に出る文言だけ。廊下の形は部屋ごとの *.map.json 側。",
+ "version": 1,
+ "sections": {
+  "note": {
+   "kind": "field",
+   "type": "text",
+   "label": "メモ",
+   "order": 1,
+   "widget": "multiline"
+  },
+  "title": {
+   "kind": "field",
+   "type": "text",
+   "label": "題名（表紙）",
+   "order": 2
+  },
+  "subtitle": {
+   "kind": "field",
+   "type": "text",
+   "label": "表紙の一行",
+   "order": 3
+  },
+  "hint": {
+   "kind": "field",
+   "type": "text",
+   "label": "表紙の操作ヒント",
+   "order": 4
+  },
+  "fallen": {
+   "kind": "field",
+   "type": "text",
+   "label": "落ちたときの一行",
+   "order": 5
+  },
+  "fallenHint": {
+   "kind": "field",
+   "type": "text",
+   "label": "落ちたときの操作ヒント",
+   "order": 6
+  },
+  "opening": {
+   "kind": "field",
+   "type": {
+    "list": "text"
+   },
+   "label": "倒れたまま言うひとりごと（1 つ = 1 回の送り。空なら倒れずに始まる）",
+   "order": 7
+  },
+  "rising": {
+   "kind": "field",
+   "type": {
+    "list": "text"
+   },
+   "label": "起き上がってから言うひとりごと",
+   "order": 8
+  },
+  "found": {
+   "kind": "field",
+   "type": {
+    "list": "text"
+   },
+   "label": "懐中電灯を拾った拍のひとりごと（言い終えてから明かりが点く）",
+   "order": 9
+  },
+  "keyFound": {
+   "kind": "field",
+   "type": {
+    "list": "text"
+   },
+   "label": "鍵を拾った拍のひとりごと（どこの鍵かは言わない — 探すのは遊ぶ人の仕事）",
+   "order": 10
+  },
+  "locked": {
+   "kind": "field",
+   "type": {
+    "list": "text"
+   },
+   "label": "錠のかかった扉を押した拍のひとりごと",
+   "order": 11
+  },
+  "unlocking": {
+   "kind": "field",
+   "type": {
+    "list": "text"
+   },
+   "label": "持っている鍵で錠を開ける拍のひとりごと（この一言が済んでから扉をくぐる）",
+   "order": 12
+  },
+  "needLight": {
+   "kind": "field",
+   "type": {
+    "list": "text"
+   },
+   "label": "明かりの要る出口を手ぶらで押した拍のひとりごと",
+   "order": 13
+  },
+  "startRoom": {
+   "kind": "field",
+   "type": "text",
+   "label": "はじめの部屋（id）",
+   "order": 14,
+   "required": true
+  },
+  "start": {
+   "kind": "record",
+   "label": "はじめに立つマス",
+   "fields": {
+    "x": {
+     "type": "int",
+     "label": "x",
+     "order": 1,
+     "min": 0
+    },
+    "y": {
+     "type": "int",
+     "label": "y",
+     "order": 2,
+     "min": 0
     }
+   }
   }
+ }
 }

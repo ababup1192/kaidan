@@ -19,20 +19,32 @@ mod AudioView {
         List.append(if (began) "moonlight" :: Nil else Nil,
                     if (entered) "slam" :: Nil else Nil)
 
-    /// 足音。1 歩ぶん進んだ拍だけ鳴らし、歩数の偶奇で 2 種を交互に使う。
-    /// **左足と右足**のつもりで分けている — 同じ音が続くと足音でなく機械の音に聞こえる。
+    /// 足音。**stride マスにつき 1 打**だけ鳴らし、打数の偶奇で 2 種を交互に使う。
+    /// マスは足の一歩より細かいので、1 マスごとに鳴らすと駆け足の音になる。
+    /// **左足と右足**のつもりで 2 種に分けている — 同じ音が続くと足音でなく機械の音に聞こえる。
     /// （参考録音の 9 打も速い型と遅い型に分かれていたが、録音の中で交互だったわけではない。
     ///   交互にするのは「歩き」の作り方の側の決めごと。）
-    /// 一歩目は step1（短いほう）。歩き出しがいちばん長い音だと重い。
+    /// 一打目は歩き出しの拍（1 マス目）に置き、step1（短いほう）から始める
+    /// — 歩き出しが無音だったり、いちばん長い音だったりすると重い。
     def footstep(worlds: { before = World.World, after = World.World }): List[String] =
-        if (worlds#after#steps > worlds#before#steps)
-            (if (Int32.modulo(worlds#after#steps, 2) == 1) "step1" else "step2") :: Nil
+        if (worlds#after#steps > worlds#before#steps and
+                Int32.modulo(worlds#after#steps - 1, stride()) == 0)
+            (if (Int32.modulo(beatOfStep(worlds#after#steps), 2) == 1) "step1" else "step2") :: Nil
         else
             Nil
 
-    /// 懐中電灯のスイッチ。明かりが点いた拍に 1 度だけ鳴る。
+    /// 何マス渡るごとに 1 打鳴らすか。
+    def stride(): Int32 = 3
+
+    /// 何打目の足音か（1 マス目が 1 打目）。
+    def beatOfStep(steps: Int32): Int32 = (steps - 1) / stride() + 1
+
+    /// 懐中電灯のスイッチと、錠を回す音。どちらも「カチッ」の 1 打なので同じ音を使う
+    /// （鍵は回した拍に鳴り、開いたことが耳でも分かる）。
     def torchClick(worlds: { before = World.World, after = World.World }): List[String] =
-        if (worlds#after#torchLit and not worlds#before#torchLit) "click" :: Nil else Nil
+        let switched = worlds#after#torchLit and not worlds#before#torchLit;
+        let turned = World.unlockedCount(worlds#after) > World.unlockedCount(worlds#before);
+        if (switched or turned) "click" :: Nil else Nil
 
     /// 振り子時計の刻み。時計がかかっている部屋にいる間だけ鳴る。
     /// **0.5 秒ごとに 1 打** — 実物の振り子時計を測ったらこの間隔だった（振り子は 1 秒で

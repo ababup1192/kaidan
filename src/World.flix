@@ -81,9 +81,12 @@ mod World {
         wakeClock = Float64,
         openingSaid = Bool,
         hasTorch = Bool,
+        keys = Set[String],
+        unlocked = Set[String],
         torchLit = Bool,
         torchClock = Float64,
         elapsed = Float64,
+        pianoVolume = Float64,
         sfxBaked = String,
         soul = Option[Soul],
         dialog = UiDialog.Dialog,
@@ -113,10 +116,13 @@ mod World {
           girl = docs#game#start, prev = docs#game#start, moveT = 1.0,
           facing = Dir4.Down, steps = 0, walking = false,
           risen = false, wakeClock = 0.0, openingSaid = false,
-          hasTorch = false, torchLit = false, torchClock = 0.0,
+          hasTorch = false, keys = Set.empty(), unlocked = Set.empty(),
+          torchLit = false, torchClock = 0.0,
           elapsed = 0.0,
+          pianoVolume = 0.0,
           sfxBaked = "",
-          soul = soulOf(Rooms.byIdOrFirst(docs#rooms, docs#game#startRoom), docs#kind),
+          soul = soulOf(Rooms.byIdOrFirst(docs#rooms, docs#game#startRoom), docs#kind,
+                        Set.empty()),
           dialog = UiDialog.closed(), spoken = 0,
           activeDocsWritten = "" }
 
@@ -134,8 +140,12 @@ mod World {
     pub def atlasKey(w: World): String = "gen${w#pxAtlasGen}"
 
     /// 部屋の宣言から人魂を起こす。宣言が無ければ居ない。
-    pub def soulOf(room: MapDoc.Doc, kind: KindDoc.Doc): Option[Soul] =
-        room#soul |> Option.map(declared ->
+    /// **道をふさぐ人魂（needs）は、その鍵を持っていればもう居ない** — 退いたことを
+    /// 状態に覚えず持ち物から導く（導出できる値は World に置かない）。
+    /// 部屋へ入り直したときも同じ判断が働くので、開けた道が閉じ直すことはない。
+    pub def soulOf(room: MapDoc.Doc, kind: KindDoc.Doc, held: Set[String]): Option[Soul] =
+        room#soul |> Option.filter(declared -> not stepsAside(declared#needs, held))
+                  |> Option.map(declared ->
             { cell = declared#cell, prev = declared#cell, moveT = 1.0,
               restGauge = kind#soulRest, hops = 0 })
 
@@ -150,8 +160,9 @@ mod World {
           girl = w#game#start, prev = w#game#start, moveT = 1.0,
           facing = Dir4.Down, steps = 0, walking = false,
           risen = List.isEmpty(w#game#opening), wakeClock = 0.0, openingSaid = false,
-          hasTorch = false, torchLit = false, torchClock = 0.0,
-          soul = soulOf(room, w#kind), dialog = UiDialog.closed(), spoken = 0 | w }
+          hasTorch = false, keys = Set.empty(), unlocked = Set.empty(),
+          torchLit = false, torchClock = 0.0,
+          soul = soulOf(room, w#kind, Set.empty()), dialog = UiDialog.closed(), spoken = 0 | w }
 
     /// いま画面に出ている Doc（project.json の editor 宣言 id → パス）。
     /// Studio の「表示中」バッジの材料（ActiveDocs.step が debug/ に名乗る）。
@@ -187,6 +198,7 @@ mod World {
             and not MapDoc.solidAt(cell, w#map)
             and not blockedByProp(cell, w)
             and not soulAt(cell, w)
+            and not lockedAt(cell, w)
 
     /// 置いてある物が行き止まりになるか。床に置いた物は通れず、壁の掛け物・引き戸・階段は
     /// 床をふさがない（踏んで抜けるマス）。どの kind が通れないかは規則なので
@@ -206,7 +218,9 @@ mod World {
         match kind {
             case "bench"    => 2      // 実験台は 56px（天板が 2 マスぶん上に出る）
             case "piano"    => 2      // グランドピアノは 62px
-            case "chemShelf" => 1     // 薬品棚は 30px
+            case "chemShelf" => 2     // 薬品棚は 44px（胴が 2 マスぶん上に出る）
+            case "bookshelf" => 2     // 本棚も 44px（背表紙の見えているところは通れない）
+            case "bookshelf2" => 2
             case "cabinet"  => 0      // 棚は 24px（上に物が載るぶんは通れてよい）
             case _          => 0
         }
@@ -221,6 +235,8 @@ mod World {
             case "cabinet" => 1
             case "bench"    => 4
             case "chemShelf" => 1
+            case "bookshelf" => 1
+            case "bookshelf2" => 1
             case "anatomy"  => 0
             case "piano"  => 2
             case _        => -1
@@ -270,8 +286,42 @@ mod World {
             and (match pianoDoorOf(w) {
                 case None       => false
                 case Some(door) =>
-                    Int32.abs(door#x - w#girl#x) + Int32.abs(door#y - w#girl#y) <= pianoHearing()
+                    pianoDistance(door, w) <= pianoHearing()
             })
+
+    def pianoDistance(door: Grid.Cell, w: World): Int32 =
+        Int32.abs(door#x - w#girl#x) + Int32.abs(door#y - w#girl#y)
+
+    /// 壁ごしの漏れ具合（扉ぎわで 1、聞こえる縁で 0）。距離だけで決まる。
+    /// **音の大きさが歩いた距離に連れて動く**ので、遠ざかれば自然に聞こえなくなる —
+    /// 縁で切るのではなく、縁に着く前にもう聞こえていない。
+    pub def pianoLeak(w: World): Float64 =
+        match (pianoHeard(w), pianoDoorOf(w)) {
+            case (true, Some(door)) =>
+                clamp01(1.0 - Int32.toFloat64(pianoDistance(door, w))
+                                  / Int32.toFloat64(pianoHearing()))
+            case _ => 0.0
+        }
+
+    /// 近づいた時、音量が漏れ具合に追いつくまでの秒（歩みより速い＝ほぼ距離どおり）。
+    pub def pianoFadeIn(): Float64 = 0.4
+
+    /// 離れた時、鳴り止むまでにかける秒。**急に切ると音のほうが消えたように聞こえる** —
+    /// 部屋を変わって漏れ具合が一気に 0 になる時も、この速さより速くは消えない。
+    pub def pianoFadeOut(): Float64 = 2.0
+
+    /// 月光の音量を漏れ具合へ寄せる（毎フレーム。上がるのは速く、下がるのはゆっくり）。
+    /// 音楽室に入った拍だけは 0 へ叩き落とす — その拍に鍵盤を叩きつける音が鳴るので、
+    /// 余韻が残っていると「叩きつけて止んだ」に聞こえない。
+    def fadePiano(dt: Float64, w: World): World =
+        let target = pianoLeak(w);
+        let rising = target > w#pianoVolume;
+        let stride = dt / Float64.max(0.001, if (rising) pianoFadeIn() else pianoFadeOut());
+        let v =
+            if (hasPiano(w#map)) 0.0
+            else if (rising) Float64.min(target, w#pianoVolume + stride)
+            else Float64.max(target, w#pianoVolume - stride);
+        { pianoVolume = clamp01(v) | w }
 
     // ── 誰の声か（字と色を分ける唯一の手がかり） ──
 
@@ -334,11 +384,14 @@ mod World {
             { prev = w#girl, girl = target, moveT = 0.0,
               steps = w#steps + 1, walking = true | faced }
         else
-            faced
+            // 足を出せない先が閉まった扉なら、押した手つきになる（鍵があれば回る）。
+            pushDoor(target, faced)
         }
 
     /// 渡り終えたマスで起きること。穴なら落ちる［遷移: Play→Fallen］、
     /// 出口なら別の部屋へ移る。どちらでもなければ、ただ立つ。
+    /// 錠のかかった出口は**踏めるが移らない** — 板壁にすると扉があることに気づけないので、
+    /// 扉の前まで行けて、そこで鍵が無いと分かるようにする。
     def arrive(w: World): World =
         let landed = { prev = w#girl, moveT = 1.0 | w } |> takeTorch;
         if (MapDoc.pitAt(landed#girl, landed#map))
@@ -346,7 +399,8 @@ mod World {
         else
             match MapDoc.exitAt(landed#girl, landed#map) {
                 case None       => landed
-                case Some(exit) => enterRoom(exit, landed)
+                case Some(exit) =>
+                    if (passable(exit, landed)) enterRoom(exit, landed) else landed
             }
 
     /// 立ったマスに懐中電灯が落ちていれば拾う。一度拾えば部屋を移っても持ったまま。
@@ -355,7 +409,81 @@ mod World {
         if (w#hasTorch or not torchAt(w#girl, w)) w
         else { hasTorch = true, torchClock = 0.0 | w } |> girlSays(w#game#found)
 
-    /// 拾ってから明かりが点くまでの間（秒）。スイッチを探す手つきぶんの、ため。
+    // ── 鍵と錠（探索の筋） ──
+    //
+    // 鍵は「持ち物の名前」でしかない。どこに落ちていて何が開くかは部屋の Doc が決め
+    // （Prop#name / Exit#needs / Soul#needs）、ここには「名前が揃えば開く」規則だけを置く。
+    // 校舎を何階まで広げても、足すのは JSON だけで済む。
+
+    /// needs の錠が開いているか。needs が空なら錠そのものが無い（鍵いらず）。
+    def opened(needs: String, held: Set[String]): Bool =
+        needs == "" or Set.memberOf(needs, held)
+
+    /// 道をふさぐ人魂が退くか。**needs を書いていない人魂はただの人魂**なので、
+    /// 持ち物に関わらずそこに居続ける（錠と逆で、空は「開いている」ではない）。
+    def stepsAside(needs: String, held: Set[String]): Bool =
+        needs != "" and Set.memberOf(needs, held)
+
+    /// その名前の鍵を持っているか。
+    pub def hasKey(name: String, w: World): Bool =
+        Set.memberOf(name, w#keys)
+
+    /// そのマスに（まだ取っていない）鍵が落ちているか。
+    /// 取ったかどうかは持ち物から導く — 取った印を部屋の Doc に書き戻さない。
+    pub def keyAt(cell: Grid.Cell, w: World): Bool =
+        not Option.isEmpty(keyOn(cell, w))
+
+    /// そのマスに落ちている、まだ取っていない鍵（無ければ None）。
+    def keyOn(cell: Grid.Cell, w: World): Option[MapDoc.Prop] =
+        w#map#props
+            |> List.find(p -> p#kind == "key" and MapDoc.sameCell(p#cell, cell)
+                              and not hasKey(p#name, w))
+
+    /// 鍵を手に取る。**言葉は鍵が持っている**（無ければ GameDoc#keyFound）—
+    /// 鍵ごとに違う一言が出るので、新しいものを手に入れたことが分かる。
+    /// 手にした拍に人魂を起こし直す — 同じ部屋の番人なら、その場で道が空く
+    /// （部屋を出入りするまで待たせない）。
+    def take(found: MapDoc.Prop, w: World): World =
+        let held = Set.insert(found#name, w#keys);
+        let said = if (List.isEmpty(found#lines)) w#game#keyFound else found#lines;
+        { keys = held, soul = soulOf(w#map, w#kind, held) | w } |> girlSays(said)
+
+    /// その出口を通れるか（錠がかかっていない、または鍵で開けたあと）。
+    /// **鍵を持っているだけでは通れない** — 開ける一拍を挟むので、
+    /// 「はじめから開いていた」のか「自分が開けた」のかが混ざらない。
+    pub def passable(exit: MapDoc.Exit, w: World): Bool =
+        lit(exit, w) and (exit#needs == "" or Set.memberOf(exit#needs, w#unlocked))
+
+    /// 明かりの要る出口を通れる明るさがあるか（要らない出口はいつでも真）。
+    def lit(exit: MapDoc.Exit, w: World): Bool =
+        not exit#needsLight or w#hasTorch
+
+    /// まだ開けていない錠のマスか（開くまでは板壁と同じで足を出せない）。
+    def lockedAt(cell: Grid.Cell, w: World): Bool =
+        MapDoc.exitAt(cell, w#map)
+            |> Option.map(exit -> not passable(exit, w))
+            |> Option.getWithDefault(false)
+
+    /// 閉まった扉を押したときに起きること。鍵を持っていれば**その場で鍵を回す** —
+    /// 開いた拍に言葉と音が出て、扉をくぐるのは次の一歩（自分で開けたことが伝わる）。
+    /// 持っていなければ、かかっていることだけが分かる。
+    def pushDoor(cell: Grid.Cell, w: World): World =
+        match MapDoc.exitAt(cell, w#map) {
+            case None       => w
+            case Some(exit) =>
+                if (passable(exit, w)) w
+                else if (not lit(exit, w)) girlSays(w#game#needLight, w)
+                else if (opened(exit#needs, w#keys))
+                    { unlocked = Set.insert(exit#needs, w#unlocked) | w }
+                        |> girlSays(w#game#unlocking)
+                else
+                    girlSays(w#game#locked, w)
+        }
+
+    /// いま鍵を回した拍か（音を鳴らす合図。前後の World の差から導けるので状態を持たない）。
+    pub def unlockedCount(w: World): Int32 = Set.size(w#unlocked)
+
+        /// 拾ってから明かりが点くまでの間（秒）。スイッチを探す手つきぶんの、ため。
     pub def torchClickAt(): Float64 = 0.85
 
     /// ためが済んだら明かりを点ける。点いた拍は AudioView がスイッチの音を鳴らす。
@@ -374,7 +502,7 @@ mod World {
             case None       => w
             case Some(room) =>
                 { map = room, girl = exit#entry, prev = exit#entry, moveT = 1.0,
-                  walking = false, soul = soulOf(room, w#kind),
+                  walking = false, soul = soulOf(room, w#kind, w#keys),
                   dialog = UiDialog.closed(), spoken = 0 | w }
         }
 
@@ -398,7 +526,7 @@ mod World {
                            if (w#hasTorch and not w#torchLit and not talking(w))
                                w#torchClock + dt
                            else w#torchClock | w };
-        match ticked#phase {
+        let moved = match ticked#phase {
             case Phase.Play =>
                 let woken = wakeUp(ticked) |> lightTorch;
                 if (talking(woken))
@@ -408,7 +536,9 @@ mod World {
                     woken |> advance(dt) |> startNext(direction) |> animate(direction, dt)
                         |> driftSoul(dt)
             case _ => ticked
-        }
+        };
+        // 月光の音量は動いたあとの立ち位置から追う（表紙や落下の幕でも消え際は続く）。
+        fadePiano(dt, moved)
 
     /// 渡りを dt ぶん進める。渡り切ったらそのマスで起きることを済ませる。
     def advance(dt: Float64, w: World): World =
@@ -437,10 +567,15 @@ mod World {
 
     /// 人魂を dt ぶん進める。渡っている途中なら渡りを進め、留まっているなら
     /// 次の一歩までの残り秒を減らし、0 になったら next の向きへ踏み出す。
+    /// 道をふさぐ人魂（needs）は漂わない — 守っている物の前を離れたら通せんぼにならない。
+    def guarding(w: World): Bool =
+        w#map#soul |> Option.map(declared -> declared#needs != "") |> Option.getWithDefault(false)
+
     def driftSoul(dt: Float64, w: World): World =
         match w#soul {
-            case None    => w
-            case Some(s) => { soul = Some(if (s#moveT < 1.0) glide(dt, w, s) else linger(dt, w, s)) | w }
+            case Some(s) if not guarding(w) =>
+                { soul = Some(if (s#moveT < 1.0) glide(dt, w, s) else linger(dt, w, s)) | w }
+            case _ => w
         }
 
     def glide(dt: Float64, w: World, s: Soul): Soul =
@@ -491,7 +626,20 @@ mod World {
             case Phase.Fallen => begin(w)
             case Phase.Play   =>
                 if (talking(w)) advanceTalk(w)
-                else speakTo(Grid.neighborOf(w#girl, w#facing), w)
+                else inspect(w)
+        }
+
+    /// 決定キーで「調べる」。目の前のマス → 足元 の順に鍵を探し、
+    /// 見つからなければ目の前の人魂に話しかける。
+    /// **落ちている物は踏んでも手に入らない** — 拾う動きを決定キーに寄せると、
+    /// 通りすがりに拾ってしまわず、見つけて取った手ごたえが残る。
+    /// 足元も調べるのは、鍵のマスに立ってしまった人が詰まらないため。
+    def inspect(w: World): World =
+        let ahead = Grid.neighborOf(w#girl, w#facing);
+        match (keyOn(ahead, w), keyOn(w#girl, w)) {
+            case (Some(found), _) => take(found, w)
+            case (_, Some(found)) => take(found, w)
+            case _                => speakTo(ahead, w)
         }
 
     /// 言葉を 1 つ送る。人魂の言葉を**はじめて**聞き終えて閉じた拍だけ、女の子が返す
@@ -533,17 +681,34 @@ mod World {
     pub def withRooms(rooms: List[MapDoc.Doc], w: World): World =
         let w1 = { rooms = rooms, map = Rooms.byIdOrFirst(rooms, w#map#id) | w };
         let stopped = { girl = w1#girl, prev = w1#girl, moveT = 1.0,
-                        soul = soulOf(w1#map, w1#kind) | w1 };
+                        soul = soulOf(w1#map, w1#kind, w1#keys) | w1 };
         if (walkable(stopped#girl, stopped)) stopped else begin(stopped)
 
     pub def withGame(game: GameDoc.Doc, w: World): World = { game = game | w }
 
     pub def withKind(kind: KindDoc.Doc, w: World): World = { kind = kind | w }
 
-    /// 色票の差し替え。アトラスはテーマの色で焼いてあるので、一緒に焼き直す。
+    /// 色票の差し替え。アトラスはテーマの色で焼いてあるので、**絵に効く色が変わったときだけ**
+    /// 焼き直す（焼きは全スプライトを敷き直すので 1 フレームでは終わらない — 幕の濃さのような
+    /// 絵に関わらない欄を触るたびに画面が止まるのは、保存即反映の気持ちよさを損なう）。
+    /// 重さは make reload-cost で測れる。
     pub def withTheme(theme: ThemeDoc.Doc, w: World): World =
-        { theme = theme, pxAtlas = bakeAtlas(w#sprites, theme),
-          pxAtlasGen = w#pxAtlasGen + 1 | w }
+        if (atlasTint(w#sprites, theme) == atlasTint(w#sprites, w#theme))
+            { theme = theme | w }
+        else
+            { theme = theme, pxAtlas = bakeAtlas(w#sprites, theme),
+              pxAtlasGen = w#pxAtlasGen + 1 | w }
+
+    /// 色票のうち**ドット絵が実際に使う色**だけの指紋。ここが同じなら、焼き直しても
+    /// 同じ画素になる（絵が使う意味色キーは sprite の legend が持っている）。
+    def atlasTint(sprites: PxSpriteDoc.Doc, theme: ThemeDoc.Doc): String =
+        Map.valuesOf(sprites#legend)
+            |> List.sort
+            |> List.map(key -> {
+                let c = ThemeDoc.resolver(theme, key);
+                "${key}:${c#r},${c#g},${c#b}"
+            })
+            |> String.unlines
 
     pub def withFloor(floor: FloorDoc.Doc, w: World): World = { floor = floor | w }
 

@@ -5,6 +5,7 @@
 #   make check  … 型検査だけ走らせる（一番速い確認）
 #   make bake   … ギャラリー PNG を焼く（決定的。先に palette を作り直す）
 #   make palette … Studio 用の色の写し(assets/kaidan.palette.json)を作り直す
+#   make glow   … 手燭の見える範囲のテクスチャ(assets/glow_*.png)を焼き直す
 #   make music  … 音楽室のピアノ(月光・鍵盤の叩きつけ)を楽譜から焼く
 #                 (assets/kaidan.music.json → assets/sfx/moonlight.wav / slam.wav)
 #   make lint-font … 画面に出す字がフォントで描けるか検査する（空のグリフを見張る）
@@ -22,7 +23,7 @@
 ENGINE ?= /Users/abab/Desktop/flix_game_engine
 FLIX   := $(ENGINE)/bin/flix
 
-.PHONY: run debug test build check bake music gallery-sounds bake-server bench golden atelier-preview font-candidates palette lint-font analyze-sfx
+.PHONY: run debug test build check bake glow music gallery-sounds bake-server bench golden atelier-preview font-candidates palette lint-font analyze-sfx
 
 run:
 	$(FLIX) run
@@ -55,6 +56,11 @@ music:
 
 palette:
 	JAVA_TOOL_OPTIONS="-Djava.awt.headless=true" $(FLIX) run --entrypoint Palette.write
+
+# 手燭の見える範囲を作る 2 枚（穴あき暗幕・暖色のにじみ）。決定的な生成物なので
+# 画素の式（src/bake/Glow.flix）を触ったときだけ焼き直せばよい。
+glow:
+	JAVA_TOOL_OPTIONS="-Djava.awt.headless=true" $(FLIX) run --entrypoint GlowBake.all
 
 
 bake: palette

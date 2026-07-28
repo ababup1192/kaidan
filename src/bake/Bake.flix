@@ -75,6 +75,10 @@ mod Bake {
         let walking = playing |> go(Dir4.Down) |> go(Dir4.Right) |> go(Dir4.Right)
             |> go(Dir4.Right);
         let walk = shoot(cfg, fonts, texInfo, ctx, walking, "walk");
+        // 明かりが無いまま出口を押した拍: 先へ行けず「あかりを さがそう」と言う
+        // （廊下の東端まで歩いて、閉じた先へ足を出す）。
+        let needLight = shoot(cfg, fonts, texInfo, ctx,
+            settle(goTimes(18, Dir4.Right, playing)), "needlight");
         // 懐中電灯を拾った拍: 喜びのひとりごとが出ている（まだ明かりは点いていない）。
         // settle が 2 度要る: 1 度目の拍で拾って言葉が開き、字が出るのは次の拍から。
         let holding = playing |> go(Dir4.Down) |> go(Dir4.Down) |> go(Dir4.Right)
@@ -82,7 +86,15 @@ mod Bake {
         let found = shoot(cfg, fonts, texInfo, ctx, holding, "found");
         // 明かりが点いたあと: 言い終えてひと呼吸おくとスイッチが入る。
         let torch = shoot(cfg, fonts, texInfo, ctx, settle(dismiss(holding)), "torch");
-        // 階段の前: 二階へ上がる階段を見上げる位置に立つ。
+        // 落ちている鍵: 拾う前の教室の隅（きらめきは elapsed から決まるので毎回同じ画になる）。
+        let keyShot = shoot(cfg, fonts, texInfo, ctx,
+            inRoomAt("classroom", { x = 16, y = 10 }, Dir4.Right, playing), "key");
+        // 鍵を回す: 化学室の閉まった扉を、かぎを持って押した拍（自分で開けたことが伝わる）。
+        let atDoor = inRoomAt("hall5", { x = 4, y = 3 }, Dir4.Up,
+            { keys = Set#{"chemKey"} | playing });
+        let unlock = shoot(cfg, fonts, texInfo, ctx,
+            settle(World.stepOnce(Dir4.Up, atDoor)), "unlock");
+        // 階段の前: 二階へ上がる階段を見上げる位置に立つ（鍵を持たないうちは人魂がふさぐ）。
         let stairs = shoot(cfg, fonts, texInfo, ctx,
             inRoomAt("hall3", { x = 12, y = 6 }, Dir4.Up, playing), "stairs");
         // 二階のろうか: 下り階段を見下ろす位置（上りと下りで絵が違う）。
@@ -95,6 +107,16 @@ mod Bake {
         let clock = shoot(cfg, fonts, texInfo, ctx, atClock(playing), "clock");
         // 教室: 人魂の居る部屋を、黒板と机が見渡せる位置から。
         let classroom = shoot(cfg, fonts, texInfo, ctx, inSoulRoom(playing, 0, 3, Dir4.Up), "classroom");
+        // 水槽を覗き込む: 棚の 1 マス手前に立って水槽を向くと、ガラスに顔がうっすら映る。
+        let mirror = shoot(cfg, fonts, texInfo, ctx,
+            inRoomAt("classroom", { x = 8, y = 12 }, Dir4.Down, playing), "tank");
+        // 水槽から 1 マス下がる: 顔は水槽の上を越えて、足もとだけがガラスに入る。
+        let mirrorFeet = shoot(cfg, fonts, texInfo, ctx,
+            inRoomAt("classroom", { x = 8, y = 11 }, Dir4.Down, playing), "tankfeet");
+        // 水槽を通り過ぎる: 1 マス横にずれると、映り込みもガラスの縁で切れて端に寄る
+        // （向きを問わず映るので、横を歩くだけでも映る）。
+        let mirrorPass = shoot(cfg, fonts, texInfo, ctx,
+            inRoomAt("classroom", { x = 9, y = 12 }, Dir4.Right, playing), "tankpass");
         // 二階の教室: 黒板の板書と、ランドセルの棚（上の水槽）が見渡せる位置から。
         let classroom2 = shoot(cfg, fonts, texInfo, ctx,
             inRoomAt("classroom2", { x = 9, y = 11 }, Dir4.Up, playing), "classroom2");
@@ -107,14 +129,29 @@ mod Bake {
         // 化学室の奥: 薬品棚と人体模型が並ぶ角（カメラが端で止まることの確認も兼ねる）。
         let chemBack = shoot(cfg, fonts, texInfo, ctx,
             inRoomAt("chemroom", { x = 35, y = 4 }, Dir4.Up, playing), "chem2");
+        // 三階の教室: 机が 4 列 3 行そろった組を、黒板と棚が見渡せる位置から。
+        let classroom3 = shoot(cfg, fonts, texInfo, ctx,
+            inRoomAt("classroom3", { x = 9, y = 11 }, Dir4.Up, playing), "classroom3");
+        // 三階のもう一つの教室: 机の少ない組（前の 1 列が空いている）。
+        let classroom4 = shoot(cfg, fonts, texInfo, ctx,
+            inRoomAt("classroom4", { x = 9, y = 12 }, Dir4.Up, playing), "classroom4");
+        // 図書室: 化学室と同じく画面に収まらない部屋。閲覧机の列に立ち、カメラが追った画。
+        let library = shoot(cfg, fonts, texInfo, ctx,
+            inRoomAt("library", { x = 19, y = 12 }, Dir4.Up, playing), "library");
+        // 図書室の書架: 本棚の島のあいだの通路（棚の胴で止まることの確認も兼ねる）。
+        let libraryStacks = shoot(cfg, fonts, texInfo, ctx,
+            inRoomAt("library", { x = 6, y = 10 }, Dir4.Up, playing), "library2");
         // 人魂の言葉: 真横に立って話しかけ、言葉を出し切ったところ。
         let facingSoul = inSoulRoom(playing, -1, 0, Dir4.Right);
         let heard = settle(World.confirm(facingSoul));
         let soul = shoot(cfg, fonts, texInfo, ctx, heard, "soul");
         // 女の子の返し: 人魂の言葉を送り切った拍に出る（はじめて聞いたときだけ）。
         let reply = shoot(cfg, fonts, texInfo, ctx, settle(World.confirm(heard)), "reply");
-        title :: wake :: opening :: walk :: found :: torch :: stairs :: fallen :: clock
+        title :: wake :: opening :: walk :: needLight :: found :: torch :: keyShot :: unlock
+            :: stairs
+            :: fallen :: clock
             :: upstairs :: classroom :: classroom2 :: music :: chem :: chemBack
+            :: classroom3 :: classroom4 :: library :: libraryStacks :: mirror :: mirrorFeet :: mirrorPass
             :: soul :: reply :: Nil
 
     /// 人魂の居る部屋へ移り、人魂から (dx, dy) ずれたマスに立って facing を向く。
@@ -124,7 +161,7 @@ mod Bake {
         match List.find(room -> not Option.isEmpty(room#soul), playing#rooms) {
             case None       => playing
             case Some(room) => {
-                let entered = { map = room, soul = World.soulOf(room, playing#kind) | playing };
+                let entered = { map = room, soul = World.soulOf(room, playing#kind, playing#keys) | playing };
                 match room#soul {
                     case None    => entered
                     case Some(s) =>
@@ -141,6 +178,10 @@ mod Bake {
     def dismiss(w: World.World): World.World =
         if (World.talking(w)) dismiss(World.confirm(settle(w))) else w
 
+    /// n マスぶん同じ向きへ歩く（端まで歩く脚本を 1 行で書くため）。
+    def goTimes(n: Int32, direction: Dir4.Dir4, w: World.World): World.World =
+        List.range(0, n) |> List.foldLeft((acc, _) -> go(direction, acc), w)
+
     /// 1 マスぶん歩く（歩みの規則を通す。1 マス渡り切る時間ちょうどを渡すので、
     /// 押しっぱなしと同じように次の一歩を踏み出した途中で止まる）。
     def go(direction: Dir4.Dir4, w: World.World): World.World =
@@ -154,7 +195,7 @@ mod Bake {
             case None       => playing
             case Some(room) =>
                 standAt(cell, facing,
-                    { map = room, soul = World.soulOf(room, playing#kind) | playing })
+                    { map = room, soul = World.soulOf(room, playing#kind, playing#keys) | playing })
         }
 
     /// 掛け物がいちばん多い部屋へ移り、振り子時計の真下に立って見上げた状態。
@@ -192,10 +233,12 @@ mod Bake {
     /// fonts は既定フォント以外の本（テクスチャ名で引く）— 女の子の言葉がこれで実機と同じ字になる。
     /// ドット絵のアトラス 1 枚ぶんの記述（焼きは PNG からしか絵を読めないので、
     /// 実機が GPU へ上げているのと同じ画素をファイルに落として texturePath に渡す）。
-    def atlasImages(w: World.World): List[{ name = String, side = Int32,
-                                            pixelAt = (Int32, Int32) -> Int32 }] =
+    /// 焼きが貼るテクスチャ一式: ドット絵のアトラスと、手燭の見える範囲の 2 枚。
+    /// 見える範囲は実機が読む assets/glow_*.png と**同じ画素の式**（Glow）でその場に作る
+    /// — 焼き直し忘れで gallery と実機の見え方が食い違わない。
+    def atlasImages(w: World.World): List[Glow.Image] =
         { name = World.atlasName(), side = w#pxAtlas#side,
-          pixelAt = (x, y) -> PxSpriteAtlas.pixelAt(w#pxAtlas, x, y) } :: Nil
+          pixelAt = (x, y) -> PxSpriteAtlas.pixelAt(w#pxAtlas, x, y) } :: Glow.images()
 
     def shoot(cfg: Bakery.BakeConfig, fonts: Map[String, SoftRaster.FontEntry],
               texInfo: String -> Option[GameEngine.TextureInfo],

@@ -1,5 +1,5 @@
 // View — World から「(置き場所, 見せたい物) のリスト」への投影（純粋）。
-// 場面は夜の廊下: 木目の床板、その上に板壁と床のぬけた穴、壁の掛け物（振り子時計・掛け軸）、
+// 場面は夜の廊下: 木目の床板、その上に板壁と床のぬけた穴、壁の掛け物（振り子時計・黒板）、
 // 歩く女の子、手燭の明かりと闇の幕、いちばん上に表紙と落下の文字。
 // 床板と板壁の筋は保存も乱数の種も持たない（マスの座標から Hash01 で決まる）。
 // 板壁と穴の角の変化形は Terrain（デュアルグリッド）が自動生成し、View は幾何を書かない。
@@ -42,7 +42,6 @@ mod View {
             :: props(w)
             :: girl(w)
             :: veil(w)
-            :: beam(w)
             :: soul(w)
             :: talk(ctx, w)
             :: overlay(ctx#atlas, w)
@@ -298,12 +297,11 @@ mod View {
             and (Dir4.Up :: Dir4.Down :: Dir4.Left :: Dir4.Right :: Nil)
                 |> List.forAll(d -> MapDoc.solidAt(Grid.neighborOf(cell, d), w#map))
 
-    // ── 壁の掛け物（振り子時計・掛け軸） ──
+    // ── 壁の掛け物（振り子時計・黒板・引き戸） ──
 
     /// 置く物の絵の寸法（キャラではないのでツクールのコマ規格には縛られない。
     /// マス 16px に収めると文字盤も黒板も潰れて何か分からないので、大きく取る）。
     def clockSize(): Vec2.Vec2 = { x = 20.0, y = 32.0 }
-    def scrollSize(): Vec2.Vec2 = { x = 12.0, y = 26.0 }
     def boardSize(): Vec2.Vec2 = { x = 80.0, y = 28.0 }
     def doorSize(): Vec2.Vec2 = { x = 16.0, y = 26.0 }
     /// 机は椅子を差し込んだ姿で 1 つの物（絵に椅子が入っている）。
@@ -314,6 +312,11 @@ mod View {
     def pianoChairSize(): Vec2.Vec2 = { x = 20.0, y = 23.0 }
     def podiumSize(): Vec2.Vec2 = { x = 32.0, y = 32.0 }
     def torchItemSize(): Vec2.Vec2 = { x = 14.0, y = 8.0 }
+    def keySize(): Vec2.Vec2 = { x = 12.0, y = 8.0 }
+    /// 鍵の絵の名前。その名前のドット絵があればそれを、無ければ "key"（ありあわせの鍵）を描く
+    /// — 絵を描き足すまでのあいだも、間取りに新しい鍵を置ける（fail-open）。
+    def keyArt(w: World.World, name: String): String =
+        if (Map.memberOf(name, w#sprites#sprites)) name else "key"
     /// 階段は上りも下りも同じ 1 枚の絵。踏めるマスは絵の幅に関わらず 1 マスなので、
     /// 絵だけマスより広く（1.5 マス）取って段板を見せる。
     def stairsSize(): Vec2.Vec2 = { x = 24.0, y = 26.0 }
@@ -331,11 +334,15 @@ mod View {
     def portraitSize(): Vec2.Vec2 = { x = 20.0, y = 26.0 }
     // 化学室の物。実験台は 10 マス幅の大きな台で、その天板にフラスコ・ランプ・バーナーが載る。
     def benchSize(): Vec2.Vec2 = { x = 160.0, y = 56.0 }
-    def chemShelfSize(): Vec2.Vec2 = { x = 32.0, y = 30.0 }
+    def chemShelfSize(): Vec2.Vec2 = { x = 48.0, y = 44.0 }
     def anatomySize(): Vec2.Vec2 = { x = 24.0, y = 50.0 }
-    def flaskSize(): Vec2.Vec2 = { x = 10.0, y = 12.0 }
-    def lampSize(): Vec2.Vec2 = { x = 10.0, y = 12.0 }
-    def burnerSize(): Vec2.Vec2 = { x = 10.0, y = 14.0 }
+    def flaskSize(): Vec2.Vec2 = { x = 12.0, y = 13.0 }
+    def lampSize(): Vec2.Vec2 = { x = 10.0, y = 14.0 }
+    def burnerSize(): Vec2.Vec2 = { x = 10.0, y = 18.0 }
+    def rackSize(): Vec2.Vec2 = { x = 20.0, y = 12.0 }
+    /// 図書室の本棚。3 マス角ちょうど — 縦に 3 マスおきに置くと絵が上下でぴたりと接して、
+    /// 1 台ずつではなく 1 本の書架に見える（足を止める高さもちょうど 3 行になる）。
+    def bookshelfSize(): Vec2.Vec2 = { x = 48.0, y = 48.0 }
 
     /// 置いてある物を並べる。壁にかける物は女の子より奥（zProp）、床に置く物は
     /// 足元の高さで前後が決まる（Depth）— 机の手前を通れば机が奥になる。
@@ -345,7 +352,6 @@ mod View {
         w#map#props |> List.flatMap(p ->
             match p#kind {
                 case "clock"       => clock(w, p#cell)
-                case "scroll"      => hung(w, "scroll", scrollSize(), p#cell)
                 case "blackboard"  => hung(w, "blackboard", boardSize(), p#cell)
                 case "blackboard2" => hung(w, "blackboard2", boardSize(), p#cell)
                 case "staffboard"  => hung(w, "staffboard", boardSize(), p#cell)
@@ -373,14 +379,24 @@ mod View {
                 case "bench"       => standingProp(w, "bench", benchSize(), p#cell)
                 case "chemShelf"   => standingProp(w, "chemShelf", chemShelfSize(), p#cell)
                 case "anatomy"     => standingProp(w, "anatomy", anatomySize(), p#cell)
+                // 図書室の本棚（床に立つ。壁ぎわにも島にも同じ物を並べる）。
+                case "bookshelf"   => standingProp(w, "bookshelf", bookshelfSize(), p#cell)
+                case "bookshelf2"  => standingProp(w, "bookshelf2", bookshelfSize(), p#cell)
                 case "flask"       => onBench(w, "flask", flaskSize(), p#cell)
                 case "lamp"        => onBench(w, "lamp", lampSize(), p#cell)
                 case "burner"      => onBench(w, "burner", burnerSize(), p#cell)
+                case "rack"        => onBench(w, "rack", rackSize(), p#cell)
+                // 鍵は手に取ると消える（持っているかは World が持ち物から答える）。
+                // 絵は鍵の名前で引く — 姿が違えば、新しい鍵だと一目で分かる。
+                case "key"         =>
+                    if (World.hasKey(p#name, w)) Nil
+                    else List.append(standingProp(w, keyArt(w, p#name), keySize(), p#cell),
+                                     glint(w, w#theme#candle, p#cell))
                 case "bucket"      => onCabinet(w, "bucket", bucketSize(), p#cell)
                 case "torch"       =>
                     if (w#hasTorch) Nil
                     else List.append(standingProp(w, "torch", torchItemSize(), p#cell),
-                                     torchGlint(w, p#cell))
+                                     glint(w, w#theme#torch, p#cell))
                 case _             => Nil
             })
 
@@ -454,7 +470,69 @@ mod View {
         Depth.place(band, corner#y + t,
             List.flatten(contactShadow(w, at, tankSize(), top)
                 :: pxDraw(w, "tank", "idle", at, false, 1)
-                :: tankFish(w, at) :: Nil))
+                :: tankFish(w, at)
+                :: tankMirror(w, at, cell) :: Nil))
+
+    /// 水槽のガラスに映る自分の姿。夜のガラスは鏡なので、水槽の前の列を歩いているあいだ
+    /// ずっと映る（魚より手前・ガラスの内側に収める）。向き合えば顔が、通り過ぎるだけなら
+    /// 横顔や背中が映る — **映すのは女の子のいまのコマそのもの**だから、映り方は歩き方に従う。
+    /// 顔だけの絵を別に描くと、女の子の絵を描き直したとき映るほうだけ古くなる
+    /// （同じ物が 2 か所にある状態を作らない）。
+    ///
+    /// 立っている位置は px そのままで置き、ガラスの縁で刈る — 端に寄せて畳むと、
+    /// 横切ったときに映り込みが縁で立ち止まってから消える（水槽を通り過ぎるように見えない）。
+    /// 行ごとに横へ 1px ゆらすと、平らな絵の貼り付けでなく水越しの映り込みに見える。
+    def tankMirror(w: World.World, at: Vec2.Vec2,
+                   cell: Grid.Cell): List[Render.PlacedItem] =
+        if (not inFrontOfTank(w, cell)) Nil
+        else {
+            // ガラスの内側（枠と水面の縁を避けた矩形）。映り込みはここからはみ出さない。
+            let top = at#y + 3.0;
+            let glass = { position = { x = at#x + 3.0, y = top },
+                          size = { x = tankSize()#x - 6.0, y = tankSize()#y - 7.0 } };
+            // 左右は立っているところの真上。縦は**離れているほどコマの下のほうが映る** —
+            // すぐ前なら顔、1 マス下がれば足もとだけがガラスに入る（低い水槽を離れて見れば
+            // 顔は上を越えてしまう）。
+            let corner = walkingCorner(w);
+            let origin = { x = corner#x - (frameW() - World.tileSize()) / 2.0,
+                           y = top - mirrorTopOf(cell#y - w#girl#y) };
+            // 水そのものには触らない — 映るあいだだけ水を暗く沈めると、映り込みではなく
+            // 「水の色が変わった」に見える。濃さで読ませるのは映り込みの側の仕事。
+            //
+            // ゆらぎは Mirror へ渡す前に走りの x を動かして作る（面の性質ではなく映す側の
+            // 前処理）。行ごとに位相をずらすので、平らな貼り付けでなく水越しの映り込みに見える。
+            let swayed = PxSprite.runs(w#sprites, "girl", frameName(w), origin, false, px())
+                |> List.map(r -> { x = r#x + mirrorSway(w#elapsed, r#y - top) | r });
+            Mirror.runs({ runs = swayed, glass = glass, style = Mirror.glassStyle(),
+                          resolver = key -> ThemeDoc.resolver(w#theme, key), z = 4 })
+        }
+
+    /// 映り込みの行ごとの横ずれ（水面のうねり）。行によって位相をずらすので、
+    /// 面に貼った 1 枚の絵ではなく、水越しに揺れて見える。
+    /// 濃さは揺らさない — 明滅すると映っているのかどうかが読めなくなる。
+    def mirrorSway(elapsed: Float64, row: Float64): Float64 =
+        Float64.round(0.9 * RenderUtil.sinF(elapsed * 1.4 + row * 0.7))
+
+    /// 立っているところが水槽から何マス離れているかで、コマの上から何 px めを
+    /// ガラスの上端に合わせるか。女の子のコマは上 4 行が余白・目が 13 行め・足もとが 26 行め。
+    /// すぐ前（1 マス）なら目がガラスの中ほどに来て顔が映り、
+    /// もう 1 マス下がると足もとだけがガラスに入る（顔は水槽の上を越える）。
+    def mirrorTopOf(gap: Int32): Float64 =
+        if (gap <= 1) 7.0 else 20.0
+
+    /// ガラスの前の列にいるか（映るのはこのあいだ）。向きは見ない — 通り過ぎるだけでも
+    /// 鏡には映るので、向き合ったときだけ映すと「自分が映っている」ではなく
+    /// 「覗くと出る仕掛け」になってしまう。
+    /// 左右は水槽の幅（2 マス半）より 1 マスぶん広く見て、映り込みがガラスの縁から
+    /// 出入りするところまで含める（渡っている途中の px で置くので、端で切れながら滑り込む）。
+    def inFrontOfTank(w: World.World, cell: Grid.Cell): Bool =
+        let gap = cell#y - w#girl#y;
+        w#phase != World.Phase.Fallen
+            and gap >= 1 and gap <= mirrorReach()
+            and Int32.abs(w#girl#x - cell#x) <= 2
+
+    /// 何マス手前まで映るか（そこから先はガラスに入らない）。
+    def mirrorReach(): Int32 = 2
 
     /// 水槽の小魚 3 匹。ガラスの中を左右に往復し、向きに合わせて絵を反転する
     /// （尾の開き具合ちがいの 2 コマで泳がせる）。
@@ -480,9 +558,10 @@ mod View {
     def frac(v: Float64): Float64 =
         v - Float64.floor(v)
 
-    /// 落ちている懐中電灯のきらめき。十字の光が時どき伸び縮みする（拾える物の合図）。
+    /// 落ちている拾い物のきらめき。十字の光が時どき伸び縮みする（拾える物の合図）。
     /// 闇の幕より上に出す — 幕の下だと真っ暗な廊下では見つけようがなく、探索が総当たりになる。
-    def torchGlint(w: World.World, cell: Grid.Cell): List[Render.PlacedItem] =
+    /// 光の色は物ごとに変える（懐中電灯は白い光・鍵は真鍮の色）— 遠目に何が落ちているか分かる。
+    def glint(w: World.World, tint: Color, cell: Grid.Cell): List[Render.PlacedItem] =
         let t2 = World.tileSize() / 2.0;
         let corner = cellTopLeft(w, cell);
         let cx = corner#x + t2;
@@ -492,7 +571,7 @@ mod View {
         else {
             let len = 0.8 + 2.6 * a;
             let bar = (alpha, at, size) ->
-                { at = at, item = Render.box(size, w#theme#torch, zTorch())
+                { at = at, item = Render.box(size, tint, zTorch())
                     |> Render.fade(Float64.truncateToFloat32(alpha))
                     |> Render.blended(DrawCmd.BlendMode.Add) };
             let faint = 0.10 + 0.26 * a;
@@ -526,7 +605,7 @@ mod View {
         Depth.place(band, footY,
             pxDraw(w, name, "idle", at, false, 0))
 
-    /// 壁にかかる物 1 つ（掛け時計・掛け軸・黒板・引き戸）。絵の下端中央を、そのマスの
+    /// 壁にかかる物 1 つ（掛け時計・黒板・引き戸）。絵の下端中央を、そのマスの
     /// 下端中央にそろえる
     /// （女の子と同じ置き方の規約 — 壁に掛かった物は下から見上げる形になる）。
     def hung(w: World.World, name: String, size: Vec2.Vec2,
@@ -665,62 +744,103 @@ mod View {
 
     // ── 闇の幕と懐中電灯の光 ──
 
-    /// 闇の幕。懐中電灯を拾う前はほとんど何も見えず、拾うと幕が薄くなって
-    /// 廊下ぜんぶがうっすら見えるようになる（光の筋を出すのではなく、見え方が変わる演出）。
+    /// 見える範囲。**女の子を中心にした円だけが見え、外へ向かってなめらかに闇へ沈む**
+    /// （円の縁で急に真っ暗にならないのは、穴あき暗幕（Multiply）が smoothstep で
+    /// 減衰する 1 枚の絵だから — 画素ごとの箱を並べて円を作っているわけではない）。
+    /// 懐中電灯を拾うと円が広がる（拾う前は 2 マス、拾うと 5 マスぶん。KindDoc のつまみ）。
+    ///
+    /// 暗幕は engine の RadialGlow で焼いた 1 枚（docs/module-index.md「暗い部屋に光源を置く」）。
+    /// **組み立てだけは Light.items に任せず自前で持つ** — Light の黒帯は中心を画面の
+    /// はるか外に置く作りで、実機（GL）ではその矩形が描かれず、暗幕の正方形の外だけ
+    /// 明るいまま残った。焼き（SoftRaster）では出ない食い違いなので、実機で見て気づいた。
     def veil(w: World.World): List[Render.PlacedItem] =
-        let thickness = if (w#torchLit) w#kind#torchDarkness else w#kind#darkness;
-        { at = { x = 0.0, y = 0.0 },
-          item = Render.box({ x = World.width(), y = World.height() }, w#theme#dark, zVeil())
-              |> Render.fade(Float64.truncateToFloat32(clamp01(thickness))) } :: Nil
+        let center = sightCenter(w);
+        let radius = sightRadius(w);
+        let thickness = clamp01(if (w#torchLit) w#kind#torchDarkness else w#kind#darkness);
+        let scale = radius / (Glow.holeFrac() * Glow.assets()#maskSourceSize / 2.0);
+        let side = Glow.assets()#maskSourceSize * scale;
+        let mask = { at = center,
+                     item = Render.sprite(Glow.assets()#maskSprite, zVeil())
+                         |> Render.scaled(scale)
+                         |> Render.blended(DrawCmd.BlendMode.Multiply)
+                         |> Render.fade(Float64.truncateToFloat32(thickness)) };
+        List.flatten(haze(w) :: (mask :: Nil) :: beyond(center, side, thickness)
+            :: halo(w, center, radius) :: Nil)
 
-    /// 懐中電灯の光の筋。半径だけ違う扇を薄く何枚も重ね、外側の輪ほど薄くする
-    /// （枚数が少ないと縞に、均等に積むと届く先が輪郭線のように立って見える）。
-    /// 明るさは 2 つの違う速さの揺れを重ねて脈打たせる（同じ周期だと機械的に見える）。
-    def beam(w: World.World): List[Render.PlacedItem] =
-        if (not w#torchLit) Nil
+    /// 暗幕の正方形の外を、同じ濃さで沈める 4 枚の帯。
+    /// **帯は必ず画面の中に収める** — 画面の外へはみ出した矩形は実機では描かれない。
+    def beyond(center: Vec2.Vec2, side: Float64,
+               thickness: Float64): List[Render.PlacedItem] =
+        let (w, h) = (World.width(), World.height());
+        let x0 = clampTo(0.0, w, center#x - side / 2.0);
+        let x1 = clampTo(0.0, w, center#x + side / 2.0);
+        let y0 = clampTo(0.0, h, center#y - side / 2.0);
+        let y1 = clampTo(0.0, h, center#y + side / 2.0);
+        let band = (at, size) -> darkBand(at, size, thickness);
+        List.flatten(
+               band({ x = 0.0, y = 0.0 }, { x = w, y = y0 })                 // 上
+            :: band({ x = 0.0, y = y1 }, { x = w, y = h - y1 })              // 下
+            :: band({ x = 0.0, y = y0 }, { x = x0, y = y1 - y0 })            // 左
+            :: band({ x = x1, y = y0 }, { x = w - x1, y = y1 - y0 })         // 右
+            :: Nil)
+
+    /// 帯 1 枚（幅か高さが 0 なら描かない）。
+    def darkBand(at: Vec2.Vec2, size: Vec2.Vec2,
+                 thickness: Float64): List[Render.PlacedItem] =
+        if (size#x <= 0.0 or size#y <= 0.0) Nil
+        else { at = at,
+               item = Render.box(size, { r = 0.0f32, g = 0.0f32, b = 0.0f32 }, zVeil())
+                   |> Render.blended(DrawCmd.BlendMode.Multiply)
+                   |> Render.fade(Float64.truncateToFloat32(thickness)) } :: Nil
+
+    def clampTo(lo: Float64, hi: Float64, v: Float64): Float64 =
+        Float64.max(lo, Float64.min(hi, v))
+
+    /// 灯りのにじみ。懐中電灯が点いているあいだだけ、円のふちに暖色が乗る。
+    /// 穴の縁ぴったりで切ると光が唐突に途切れるので、ひとまわり大きく余す。
+    def halo(w: World.World, center: Vec2.Vec2,
+             radius: Float64): List[Render.PlacedItem] =
+        let strength = haloOf(w);
+        if (strength <= 0.0) Nil
         else {
-            let at = lensAt(w);
-            let flick = 1.0 + 0.06
-                * (Curve.sine(0.6, 2.7, 0.0, w#elapsed) + Curve.sine(0.4, 6.1, 1.3, w#elapsed));
-            let radius = Float64.max(8.0, w#kind#torchRadius * flick);
-            let half = Float64.min(0.5, clamp01(w#kind#torchSpread) / 2.0);
-            let aim = aimTurn(w#facing);
-            let perLayer = clamp01(w#kind#torchGlow) * 0.055;
-            let layers = 14;
-            List.range(0, layers) |> List.map(k -> {
-                let f = Int32.toFloat64(k) / Int32.toFloat64(layers);
-                let near = (1.0 - f) * (1.0 - f);
-                let item = Render.sector(radius * (1.0 - f * 0.92),
-                        { fromT = aim - half, toT = aim + half }, w#theme#torch, zTorch())
-                    |> Render.fade(Float64.truncateToFloat32(perLayer * (0.10 + 0.90 * near)))
-                    |> Render.blended(DrawCmd.BlendMode.Add);
-                { at = at, item = item }
-            })
+            let scale = radius * 2.0 * Light.defaultHaloDiameterFactor()
+                            / Glow.assets()#haloSourceSize;
+            { at = center,
+              item = Render.sprite(Glow.assets()#haloSprite, zVeil() + 1)
+                  |> Render.tinted(w#theme#torch)
+                  |> Render.fade(Float64.truncateToFloat32(strength))
+                  |> Render.scaled(scale)
+                  |> Render.blended(DrawCmd.BlendMode.Add) } :: Nil
         }
 
-    /// レンズの位置（コマ 24×32 の中での画素の場所に合わせてある。
-    /// 右向きは左向きのコマを反転して使うので、横の位置も鏡にする）。
-    def lensAt(w: World.World): Vec2.Vec2 =
+    /// 夜の空気。見えている円の中にも薄く掛かる闇で、素通しのままだと
+    /// 床が昼間の色で明るく出てしまう（見える＝明るい、ではない）。
+    def haze(w: World.World): List[Render.PlacedItem] =
+        { at = { x = 0.0, y = 0.0 },
+          item = Render.box({ x = World.width(), y = World.height() }, w#theme#dark, zVeil() - 1)
+              |> Render.fade(Float64.truncateToFloat32(clamp01(w#kind#haze))) } :: Nil
+
+    /// 見える円の中心。女の子の胸のあたり（足元だと前が見えず、頭だと足元が闇に沈む）。
+    def sightCenter(w: World.World): Vec2.Vec2 =
         let corner = walkingCorner(w);
-        let origin = { x = corner#x - (frameW() - World.tileSize()) / 2.0,
-                       y = corner#y - (frameH() - World.tileSize()) };
-        let local = match w#facing {
-            case Dir4.Left  => { x = 1.5, y = 21.5 }
-            case Dir4.Right => { x = frameW() - 1.5, y = 21.5 }
-            // 懐中電灯は右手。こちら向きなら画面の左、後ろ姿なら画面の右に来る。
-            case Dir4.Down  => { x = 5.0, y = 24.5 }
-            case Dir4.Up    => { x = frameW() - 4.5, y = 23.0 }
-        };
-        { x = origin#x + local#x, y = origin#y + local#y }
+        { x = corner#x + World.tileSize() / 2.0,
+          y = corner#y + World.tileSize() / 2.0 - frameH() / 4.0 }
 
-    /// 光を向ける方角（1 周 = 1.0・0 が真上・時計回り）。
-    def aimTurn(facing: Dir4.Dir4): Float64 =
-        match facing {
-            case Dir4.Up    => 0.00
-            case Dir4.Right => 0.25
-            case Dir4.Down  => 0.50
-            case Dir4.Left  => 0.75
-        }
+    /// 見える円の半径（px）。マスで宣言したつまみをここで px に読み替える。
+    /// 明かりが点いているあいだは、炎のゆらぎぶんだけ半径が呼吸する
+    /// （まったく動かないと、光ではなく穴の空いた紙に見える）。
+    def sightRadius(w: World.World): Float64 =
+        let tiles = if (w#torchLit) w#kind#torchSight else w#kind#sight;
+        let flick = if (w#torchLit)
+                1.0 + 0.03 * (Curve.sine(0.6, 2.7, 0.0, w#elapsed)
+                                  + Curve.sine(0.4, 6.1, 1.3, w#elapsed))
+            else 1.0;
+        Float64.max(World.tileSize(), tiles * World.tileSize() * flick)
+
+    /// 灯りのにじみの強さ。懐中電灯が点いているあいだだけ暖色がふちに乗る
+    /// （拾う前の 2 マスは「目が慣れて見えている」ぶんなので、光源の色は乗せない）。
+    def haloOf(w: World.World): Float64 =
+        if (w#torchLit) clamp01(w#kind#torchGlow) else 0.0
 
     def clamp01(v: Float64): Float64 =
         Float64.max(0.0, Float64.min(1.0, v))

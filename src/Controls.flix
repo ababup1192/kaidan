@@ -79,16 +79,18 @@ mod Controls {
         });
         rebakeIfShapeChanged(w)
 
-    /// 毎フレームのシステム: 音楽室のピアノを止める。
-    /// 鳴らし始めるのは AudioView（前後の World から導く）で、こちらは止める側だけ —
-    /// 「鳴らす音の名前を並べる」口には止める手段が無く、繰り返す音は自分では終わらないため。
-    /// 聞こえない間は毎フレーム止めに行く（止まっている音を止めるのは何も起こらない）。
+    /// 毎フレームのシステム: 音楽室のピアノの音量を実機へ流し、消えきったら止める。
+    /// 鳴らし始めるのは AudioView（前後の World から導く）で、こちらは大きさと終わりだけ —
+    /// 「鳴らす音の名前を並べる」口には音量も止める手段も無く、繰り返す音は自分では終わらないため。
+    /// 音量は毎フレーム流す — 流れ出す拍の音量（0）もこれで実機に乗るので、頭から鳴らずに滲み出る。
+    /// 止めるのは**消えきって、かつもう聞こえない所にいる**時だけ。聞こえる所で 0 のまま
+    /// 止めてしまうと、近づき直しても AudioView は「もう聞こえていた」と見て鳴らし直さない。
     pub def applyPiano(w: World.World): World.World \ GameEngine.Audio =
-        if (World.pianoHeard(w)) w
-        else {
-            GameEngine.Audio.stopAudio("moonlight");
-            w
-        }
+        GameEngine.Audio.setVolume("moonlight", Float64.truncateToFloat32(w#pianoVolume));
+        if (w#pianoVolume <= 0.0 and not World.pianoHeard(w))
+            GameEngine.Audio.stopAudio("moonlight")
+        else ();
+        w
 
     /// 音を作り替えるつまみが変わっていたら、焼き直して実機に読み直させる。
     /// 出発点（sfxBaked = ""）でも 1 度走らせる — 起動時に Doc とファイルがずれていても

@@ -7,19 +7,21 @@ mod KindDoc {
     use Util.Json.Json
 
     /// 手触りの数値。moveSpeed = 女の子の移動速度（ツクールと同じ 1〜6。4 が標準）、
-    /// darkness = 闇の濃さ（0〜1。手燭の外がどれだけ見えなくなるか）、
-    /// torchDarkness = 懐中電灯を拾ったあとの闇の濃さ（darkness より小さくすると、
-    /// 拾った瞬間に廊下がうっすら見えるようになる）、torchRadius = 光の筋が届く距離（px）、
-    /// torchSpread = 光の筋の広がり（1 周を 1 とした割合）、torchGlow = 光の筋の濃さ、
+    /// sight = 見えるまわりの広さ（マス。懐中電灯を拾う前）、
+    /// torchSight = 懐中電灯を拾ったあとの広さ（マス。ここを広げると遠くまで見える）、
+    /// haze = 見えている円の中にも掛かる夜の暗さ（0〜1）、
+    /// darkness = 見える円の外の闇の濃さ（0〜1。1 で真っ暗）、
+    /// torchDarkness = 懐中電灯を拾ったあとの外の闇の濃さ、torchGlow = 灯りのにじみの強さ、
     /// soulSpeed = 人魂の移動速度（同じ 1〜6。遅いほど漂って見える）、
     /// soulRest = 人魂が次の一歩まで留まる秒数、cps = 言葉が出る速さ（1 秒あたりの文字数）。
     pub type alias Doc = {
         version = Int32,
         moveSpeed = Int32,
+        sight = Float64,
+        torchSight = Float64,
+        haze = Float64,
         darkness = Float64,
         torchDarkness = Float64,
-        torchRadius = Float64,
-        torchSpread = Float64,
         torchGlow = Float64,
         soulSpeed = Int32,
         soulRest = Float64,
@@ -30,8 +32,8 @@ mod KindDoc {
 
     /// コード側の既定値（assets/kaidan.kind.json と同じ値から出発する）。
     pub def defaults(): Doc =
-        { version = 1, moveSpeed = 4, darkness = 0.62,
-          torchDarkness = 0.72, torchRadius = 88.0, torchSpread = 0.16, torchGlow = 0.30,
+        { version = 1, moveSpeed = 4, sight = 2.0, torchSight = 5.0, haze = 0.45, darkness = 0.94,
+          torchDarkness = 0.90, torchGlow = 0.30,
           soulSpeed = 2, soulRest = 1.4, cps = 12.0 }
 
     // ── ツクールの数え方 → 秒 ──
@@ -69,10 +71,11 @@ mod KindDoc {
         let d = defaults();
         { version = JsonCodec.intOr("version", d#version, root),
           moveSpeed = JsonCodec.intOr("moveSpeed", d#moveSpeed, root),
+          haze = JsonCodec.floatOr("haze", d#haze, root),
           darkness = JsonCodec.floatOr("darkness", d#darkness, root),
           torchDarkness = JsonCodec.floatOr("torchDarkness", d#torchDarkness, root),
-          torchRadius = JsonCodec.floatOr("torchRadius", d#torchRadius, root),
-          torchSpread = JsonCodec.floatOr("torchSpread", d#torchSpread, root),
+          sight = JsonCodec.floatOr("sight", d#sight, root),
+          torchSight = JsonCodec.floatOr("torchSight", d#torchSight, root),
           torchGlow = JsonCodec.floatOr("torchGlow", d#torchGlow, root),
           soulSpeed = JsonCodec.intOr("soulSpeed", d#soulSpeed, root),
           soulRest = JsonCodec.floatOr("soulRest", d#soulRest, root),

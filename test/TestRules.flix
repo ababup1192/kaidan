@@ -23,7 +23,7 @@ mod TestRules {
               :: "#########"
               :: Nil,
           props = Nil,
-          exits = { cell = { x = 7, y = 1 }, toRoom = "b", entry = { x = 1, y = 1 } } :: Nil,
+          exits = { cell = { x = 7, y = 1 }, toRoom = "b", entry = { x = 1, y = 1 }, needs = "", needsLight = false } :: Nil,
           soul = None }
 
     def roomB(): MapDoc.Doc =
@@ -36,8 +36,8 @@ mod TestRules {
               :: Nil,
           props = Nil,
           exits =
-                 { cell = { x = 1, y = 1 }, toRoom = "a", entry = { x = 7, y = 1 } }
-              :: { cell = { x = 4, y = 1 }, toRoom = "どこでもない", entry = { x = 1, y = 1 } }
+                 { cell = { x = 1, y = 1 }, toRoom = "a", entry = { x = 7, y = 1 }, needs = "", needsLight = false }
+              :: { cell = { x = 4, y = 1 }, toRoom = "どこでもない", entry = { x = 1, y = 1 }, needs = "", needsLight = false }
               :: Nil,
           soul = None }
 
@@ -63,14 +63,14 @@ mod TestRules {
               :: "#..o....#"
               :: "#########"
               :: Nil,
-          props = { kind = "desk", cell = { x = 2, y = 1 } }
-              :: { kind = "chair", cell = { x = 2, y = 2 } }
-              :: { kind = "door", cell = { x = 7, y = 1 } }
+          props = { kind = "desk", name = "", lines = Nil, cell = { x = 2, y = 1 } }
+              :: { kind = "chair", name = "", lines = Nil, cell = { x = 2, y = 2 } }
+              :: { kind = "door", name = "", lines = Nil, cell = { x = 7, y = 1 } }
               :: Nil,
           exits = Nil,
           soul = Some({ cell = { x = 6, y = 1 },
                         lines = "……ここに いた" :: "‥‥まだ かえらないの" :: Nil,
-                        reply = Nil }) }
+                        reply = Nil, needs = "" }) }
 
     def deskCell(): Grid.Cell = { x = 2, y = 1 }
 
@@ -106,7 +106,7 @@ mod TestRules {
     /// 部屋 a の出口（行き先で立つマスの期待値をここから導く）。
     def gateOfA(): MapDoc.Exit =
         List.head(roomA()#exits)
-            |> Option.getWithDefault({ cell = { x = 0, y = 0 }, toRoom = "",
+            |> Option.getWithDefault({ cell = { x = 0, y = 0 }, toRoom = "", needs = "", needsLight = false,
                                        entry = { x = 0, y = 0 } })
 
     /// 効果音のつまみは素通し（音のテストはここでは書かない — 鳴らす判断は AudioView の担当）。
@@ -380,6 +380,123 @@ mod TestRules {
         if (World.talking(w)) dismiss(World.confirm(readOut(w))) else w
 
     // ══════════════════════════════════════════════════════
+    // 鍵と錠(探索の筋)
+    //
+    //   部屋 k                    部屋 b へ
+    //   #########
+    //   #.@....E#   @ = はじまり  E = 錠のかかった出口
+    //   #.k..G..#   k = 落ちている鍵  G = 道をふさぐ人魂
+    //   #########   （どちらも開く鍵の名前は "silver"）
+    // ══════════════════════════════════════════════════════
+
+    /// 鍵の名前（fixture と期待値をこの 1 か所から導く）。
+    def silver(): String = "silver"
+
+    def keyCell(): Grid.Cell = { x = 2, y = 2 }
+    def guardCell(): Grid.Cell = { x = 5, y = 2 }
+    def lockedCell(): Grid.Cell = { x = 7, y = 1 }
+
+    def roomK(): MapDoc.Doc =
+        { version = 1, id = "k", name = "錠の間",
+          rows = "#########" :: "#.......#" :: "#.......#" :: "#########" :: Nil,
+          props = { kind = "key", name = silver(), lines = Nil, cell = keyCell() } :: Nil,
+          exits = { cell = lockedCell(), toRoom = "b", entry = { x = 1, y = 1 },
+                    needs = silver(), needsLight = false } :: Nil,
+          soul = Some({ cell = guardCell(), lines = "……とおさない" :: Nil,
+                        reply = Nil, needs = silver() }) }
+
+    /// 錠の間で歩き出した直後（鍵の 1 マス上に立つ）。
+    def atLocked(): World.World =
+        World.confirm(World.initial({
+            game = { startRoom = "k", start = { x = 2, y = 1 }, opening = Nil
+                     | GameDoc.defaults() },
+            rooms = roomA() :: roomB() :: roomK() :: Nil,
+            kind = KindDoc.defaults(), theme = ThemeDoc.defaults(), floor = FloorDoc.defaults(),
+            sprites = PxSpriteDoc.empty(), terrain = TerrainDoc.defaults(),
+            sfxTune = neutralTune() }))
+
+    /// 鍵の上に立って調べ、手に入れた拍のひとりごとを閉じたところ。
+    def withKey(): World.World =
+        dismiss(World.confirm(go(atLocked(), Dir4.Down :: Nil)))
+
+    /// 鍵を持ったまま扉を押して回し、言葉を閉じたところ（まだくぐっていない）。
+    def atOpenedDoor(): World.World =
+        dismiss(go(withKey(), Dir4.Up :: rightTimes(5)))
+
+    @Test
+    def testKeyIsTakenByInspecting(): Unit \ Assert =
+        // 鍵は踏んだだけでは手に入らない。足元（か目の前）を決定キーで調べて取る。
+        let stoodOn = go(atLocked(), Dir4.Down :: Nil);
+        let taken = withKey();
+        Assert.assertEq(expected = (false, true, true, false),
+            (World.hasKey(silver(), stoodOn), World.keyAt(keyCell(), stoodOn),
+             World.hasKey(silver(), taken), World.keyAt(keyCell(), taken)))
+
+    @Test
+    def testKeyIsTakenFromTheCellAhead(): Unit \ Assert =
+        // 目の前のマスの鍵も調べて取れる（鍵を踏まずに立ち止まった人が詰まらない）。
+        let facing = { facing = Dir4.Down | atLocked() };
+        Assert.assertEq(expected = true, World.hasKey(silver(), World.confirm(facing)))
+
+    @Test
+    def testLockedDoorOpensOnlyAfterTurningTheKey(): Unit \ Assert =
+        // 閉まった扉には足を出せない（押すと「かぎが かかってる」）。
+        // 鍵を持って押すと、その場で鍵を回して言葉が出る — くぐるのは次の一歩。
+        let without = go(atLocked(), rightTimes(5));
+        let turning = go(withKey(), Dir4.Up :: rightTimes(5));
+        let through = go(atOpenedDoor(), Dir4.Right :: Nil);
+        let stopped = { x = lockedCell()#x - 1, y = lockedCell()#y };
+        Assert.assertEq(
+            expected = ("k", at(stopped), true, "k", true, "b"),
+            (without#map#id, at(without#girl), World.talking(without),
+             turning#map#id, World.talking(turning), through#map#id))
+
+    @Test
+    def testTurningTheKeyIsHeard(): Unit \ Assert =
+        // 鍵を回した拍にカチッと鳴る（開いたことが耳でも分かる）。
+        let before = go(withKey(), Dir4.Up :: rightTimes(4));
+        let turned = World.stepOnce(Dir4.Right, before);
+        Assert.assertEq(expected = ("click" :: Nil, silent()),
+            (AudioView.cues({ before = before, after = turned }),
+             AudioView.cues({ before = turned, after = turned })))
+
+    /// 明かりの要る出口を持つ部屋（懐中電灯は roomK に置かず、持ち物だけで試す）。
+    def roomLit(): MapDoc.Doc =
+        { exits = { cell = lockedCell(), toRoom = "b", entry = { x = 1, y = 1 },
+                    needs = "", needsLight = true } :: Nil | roomK() }
+
+    def atDarkHall(): World.World =
+        World.confirm(World.initial({
+            game = { startRoom = "k", start = { x = 2, y = 1 }, opening = Nil
+                     | GameDoc.defaults() },
+            rooms = roomA() :: roomB() :: roomLit() :: Nil,
+            kind = KindDoc.defaults(), theme = ThemeDoc.defaults(), floor = FloorDoc.defaults(),
+            sprites = PxSpriteDoc.empty(), terrain = TerrainDoc.defaults(),
+            sfxTune = neutralTune() }))
+
+    @Test
+    def testDarkExitNeedsTheTorch(): Unit \ Assert =
+        // 明かりの要る出口は、手ぶらでは押しても通れず「あかりを さがそう」と言う。
+        // 懐中電灯を持てば通れる（鍵と違って回す一拍は要らない）。
+        let empty = go(atDarkHall(), rightTimes(5));
+        let holding = go({ hasTorch = true | atDarkHall() }, rightTimes(5));
+        Assert.assertEq(expected = ("k", true, "b"),
+            (empty#map#id, World.talking(empty), holding#map#id))
+
+    @Test
+    def testGuardSoulStepsAsideWhenTheKeyIsFound(): Unit \ Assert =
+        // 道をふさぐ人魂は、鍵を手にした拍にその場で退く（部屋を出入りするまで待たせない）。
+        let before = atLocked();
+        Assert.assertEq(expected = (false, true),
+            (World.walkable(guardCell(), before), World.walkable(guardCell(), withKey())))
+
+    @Test
+    def testGuardSoulDoesNotDrift(): Unit \ Assert =
+        // 守っている人魂は漂わない（持ち場を離れたら通せんぼにならない）。
+        let waited = World.step(None, KindDoc.defaults()#soulRest * 20.0, atLocked());
+        Assert.assertEq(expected = true, World.soulAt(guardCell(), waited))
+
+    // ══════════════════════════════════════════════════════
     // 鳴らす音の決まり(AudioView)
     // ══════════════════════════════════════════════════════
 
@@ -387,7 +504,7 @@ mod TestRules {
     def roomD(): MapDoc.Doc =
         { version = 1, id = "d", name = "時計の間",
           rows = "#####" :: "#...#" :: "#####" :: Nil,
-          props = { kind = "clock", cell = { x = 3, y = 1 } } :: Nil,
+          props = { kind = "clock", name = "", lines = Nil, cell = { x = 3, y = 1 } } :: Nil,
           exits = Nil, soul = None }
 
     def atClock(): World.World =
@@ -429,16 +546,17 @@ mod TestRules {
             AudioView.cues({ before = before, after = World.step(None, 0.05, before) }))
 
     @Test
-    def testFootstepSoundsOnlyWhenAStepLands(): Unit \ Assert =
-        // 足音は 1 マスを渡り終えた拍だけ鳴り、歩数の偶奇で 2 種を交互に使う
-        // （一歩目は短いほうの step1）。
+    def testFootstepSoundsEveryFewTilesAndAlternates(): Unit \ Assert =
+        // 足音は 3 マスにつき 1 打（1・4 マス目）で、打数の偶奇で 2 種を交互に使う
+        // （一打目は歩き出しの拍で、短いほうの step1）。
         let start = atStart();
-        let one = World.stepOnce(Dir4.Right, start);
-        let two = World.stepOnce(Dir4.Right, one);
-        Assert.assertEq(expected = ("step1" :: Nil, "step2" :: Nil, silent()),
-            (AudioView.cues({ before = start, after = one }),
-             AudioView.cues({ before = one, after = two }),
-             AudioView.cues({ before = two, after = two })))
+        let walk = List.scanLeft((w, _) -> World.stepOnce(Dir4.Right, w), start, List.range(0, 4));
+        let cues = List.zip(walk, List.drop(1, walk))
+            |> List.map(match (before, after) -> AudioView.cues({ before = before, after = after }));
+        let stood = List.last(walk) |> Option.getWithDefault(start);
+        Assert.assertEq(
+            expected = (("step1" :: Nil) :: silent() :: silent() :: ("step2" :: Nil) :: Nil, silent()),
+            (cues, AudioView.cues({ before = stood, after = stood })))
 
     // ══════════════════════════════════════════════════════
     // 音楽室から漏れてくるピアノ
@@ -462,13 +580,13 @@ mod TestRules {
               :: "####################"
               :: Nil,
           props = Nil,
-          exits = { cell = pianoDoor(), toRoom = "m", entry = { x = 1, y = 1 } } :: Nil,
+          exits = { cell = pianoDoor(), toRoom = "m", entry = { x = 1, y = 1 }, needs = "", needsLight = false } :: Nil,
           soul = None }
 
     def musicRoom(): MapDoc.Doc =
         { version = 1, id = "m", name = "おんがくしつ",
           rows = "#####" :: "#...#" :: "#####" :: Nil,
-          props = { kind = "piano", cell = { x = 2, y = 1 } } :: Nil,
+          props = { kind = "piano", name = "", lines = Nil, cell = { x = 2, y = 1 } } :: Nil,
           exits = Nil,
           soul = None }
 
@@ -512,6 +630,32 @@ mod TestRules {
              List.memberOf("slam", AudioView.cues({ before = before, after = after })),
              World.pianoHeard(after),
              List.memberOf("moonlight", AudioView.cues({ before = before, after = after }))))
+
+    /// 歩かずに secs 秒ぶん時間を進める（音量の消え際を見るため）。
+    def wait(secs: Float64, w: World.World): World.World =
+        List.range(0, 60) |> List.foldLeft((acc, _) -> World.step(None, secs / 60.0, acc), w)
+
+    /// 聞こえない所まで歩く（stepOnce は時間を進めないので、音量はまだ落ちていない）。
+    def walkAway(w: World.World): World.World =
+        List.range(0, World.pianoHearing() + 1)
+            |> List.foldLeft((acc, _) -> World.stepOnce(Dir4.Left, acc), w)
+
+    @Test
+    def testMoonlightFadesOutInsteadOfCuttingWhenWalkingAway(): Unit \ Assert =
+        // 遠ざかった時に急に消えず、World.pianoFadeOut() 秒かけて聞こえなくなる。
+        let loud = atHall(pianoDoor()#x - 1) |> wait(World.pianoFadeIn());
+        let far = walkAway(loud);
+        let justAfter = World.step(None, 1.0 / 60.0, far);
+        let later = wait(World.pianoFadeOut() * 1.1, far);
+        Assert.assertEq(expected = (true, true, true),
+            (loud#pianoVolume > 0.0, justAfter#pianoVolume > 0.0, later#pianoVolume == 0.0))
+
+    @Test
+    def testEnteringTheMusicRoomCutsTheMusicWithoutATail(): Unit \ Assert =
+        // 扉をくぐった拍だけは余韻を残さない（鍵盤を叩きつけて止む）。
+        let loud = atHall(pianoDoor()#x - 1) |> wait(World.pianoFadeIn());
+        let entered = World.stepOnce(Dir4.Right, loud) |> (w -> World.step(None, 1.0 / 60.0, w));
+        Assert.assertEq(expected = (true, 0.0), (loud#pianoVolume > 0.0, entered#pianoVolume))
 
     // ══════════════════════════════════════════════════════
     // 表示中の Doc(Studio のバッジ)

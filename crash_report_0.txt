@@ -1,0 +1,40 @@
+#
+# An unexpected error has been detected by the Flix compiler:
+#
+#   Refusing to overwrite non-empty, non-class file: '/Users/abab/Desktop/kaidan/build/class/Util/Json/Def$parseLiteral.class'. (unknown:1:1)
+#
+# This is a bug in the Flix compiler. Please report it here:
+#
+# https://github.com/flix/flix/issues
+#
+# -- Flix Compiler --
+#
+# Flix Version : 0.75.1
+#   incremental: All
+#
+# -- Java Virtual Machine --
+#
+# JVM Version  : 23.0.1 (2024-10-15)
+# JVM Vendor   : Oracle Corporation
+# JAVA_HOME    : /Users/abab/Library/Java/JavaVirtualMachines/openjdk-23.0.1/Contents/Home
+# System       : Mac OS X (26.5.1)
+#
+# -- Stack Trace --
+ca.uwaterloo.flix.util.InternalCompilerException: Refusing to overwrite non-empty, non-class file: '/Users/abab/Desktop/kaidan/build/class/Util/Json/Def$parseLiteral.class'. (unknown:1:1)
+	at ca.uwaterloo.flix.language.phase.jvm.JvmWriter$.writeClass(JvmWriter.scala:67)
+	at ca.uwaterloo.flix.language.phase.jvm.JvmWriter$.$anonfun$run$2(JvmWriter.scala:34)
+	at ca.uwaterloo.flix.language.phase.jvm.JvmWriter$.$anonfun$run$2$adapted(JvmWriter.scala:33)
+	at scala.collection.IterableOnceOps.foreach(IterableOnce.scala:630)
+	at scala.collection.IterableOnceOps.foreach$(IterableOnce.scala:628)
+	at scala.collection.AbstractIterable.foreach(Iterable.scala:936)
+	at scala.collection.IterableOps$WithFilter.foreach(Iterable.scala:906)
+	at ca.uwaterloo.flix.language.phase.jvm.JvmWriter$.run(JvmWriter.scala:33)
+	at ca.uwaterloo.flix.api.Flix.codeGen(Flix.scala:694)
+	at ca.uwaterloo.flix.api.Bootstrap$Steps$.compile(Bootstrap.scala:1186)
+	at ca.uwaterloo.flix.api.Bootstrap.build(Bootstrap.scala:454)
+	at ca.uwaterloo.flix.api.Bootstrap.run(Bootstrap.scala:847)
+	at ca.uwaterloo.flix.Main$.$anonfun$main$15(Main.scala:323)
+	at ca.uwaterloo.flix.util.Result.flatMap(Result.scala:63)
+	at ca.uwaterloo.flix.Main$.main(Main.scala:320)
+	at ca.uwaterloo.flix.Main.main(Main.scala)
+
