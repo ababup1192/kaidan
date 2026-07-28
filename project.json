@@ -141,6 +141,13 @@
         "role": "tuning"
       },
       {
+        "id": "cutscene",
+        "pattern": "assets/*.cutscene.json",
+        "title": "イベントシーン（カットの列。make cutscene で debug/cutscene/ に焼く）",
+        "schema": "assets/cutscene.schema.json",
+        "role": "material"
+      },
+      {
         "id": "project",
         "pattern": "project.json",
         "schema": "project.schema.json",

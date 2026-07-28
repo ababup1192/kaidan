@@ -23,7 +23,7 @@
 ENGINE ?= /Users/abab/Desktop/flix_game_engine
 FLIX   := $(ENGINE)/bin/flix
 
-.PHONY: run debug test build check bake glow music gallery-sounds bake-server bench golden atelier-preview font-candidates palette lint-font analyze-sfx
+.PHONY: run debug test build check bake glow music gallery-sounds bake-server bench golden atelier-preview font-candidates palette lint-font analyze-sfx cutscene cutscene-watch
 
 run:
 	$(FLIX) run
@@ -105,3 +105,15 @@ font-candidates:
 
 atelier-preview:
 	JAVA_TOOL_OPTIONS="-Djava.awt.headless=true" $(FLIX) run --entrypoint Bake.atelier
+
+# イベントシーン(assets/*.cutscene.json)を debug/cutscene/ に GIF＋コマ別 PNG で焼く
+# (golden の外。脚本を保存 → 焼く → 目視、の編集ループ用)
+cutscene:
+	JAVA_TOOL_OPTIONS="-Djava.awt.headless=true" $(FLIX) run --entrypoint CutsceneBake.all
+
+# 脚本の保存を見張って焼き直す(2 秒ごとのポーリング。Ctrl-C で止める)
+cutscene-watch:
+	@last=""; while true; do \
+	  s=$$(cksum assets/*.cutscene.json 2>/dev/null | cksum); \
+	  if [ "$$s" != "$$last" ]; then last=$$s; $(MAKE) cutscene; fi; \
+	  sleep 2; done

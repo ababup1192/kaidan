@@ -10,13 +10,13 @@
 mod Bake {
     import java.io.File
 
-    def design(): Vec2.Vec2 = { x = World.width(), y = World.height() }
+    pub def design(): Vec2.Vec2 = { x = World.width(), y = World.height() }
 
-    def ttf(): String = "assets/g_comickoin_freeB.ttf"
+    pub def ttf(): String = "assets/g_comickoin_freeB.ttf"
 
     def girlTtf(): String = "assets/YuseiMagic-Regular.ttf"
 
-    def cfgOf(outDir: String, atlas: FontAtlas, bg: Color): Bakery.BakeConfig =
+    pub def cfgOf(outDir: String, atlas: FontAtlas, bg: Color): Bakery.BakeConfig =
         { design = design(), scale = 3, background = bg,
           texturePath = Map.empty(), fontTtf = ttf(), fontAtlas = atlas,
           outDir = outDir, frameW = 960, frameH = 720, gifDelayMs = 66, gifFps = 15 }
@@ -29,15 +29,15 @@ mod Bake {
 
     /// 女の子の字 1 本ぶん（テクスチャ名 → TTF とメトリクス）。SoftRaster はグリフを
     /// テクスチャ名で引き分けるので、鍵は実機と同じ "font_<name>" にする。
-    def girlFont(): (String, SoftRaster.FontEntry) \ IO =
+    pub def girlFont(): (String, SoftRaster.FontEntry) \ IO =
         let atlas = HeadlessFont.buildAtlas(Fonts.nameOf(Fonts.Font.Girl), girlTtf());
         (atlas#textureName, { ttf = girlTtf(), atlas = atlas })
 
     /// 実機と同じ「名前 → フォント」の引き。宣言していない名前は既定フォント。
-    def fontsOf(base: FontAtlas, girl: FontAtlas): String -> FontAtlas =
+    pub def fontsOf(base: FontAtlas, girl: FontAtlas): String -> FontAtlas =
         name -> if (name == Fonts.nameOf(Fonts.Font.Girl)) girl else base
 
-    def loadWorld(): World.World \ IO =
+    pub def loadWorld(): World.World \ IO =
         run { World.initial(Controls.loadDocs()) } with Fs.FileRead.runWithIO
 
     // ── 決定的な場面（golden） ──
@@ -236,7 +236,7 @@ mod Bake {
     /// 焼きが貼るテクスチャ一式: ドット絵のアトラスと、手燭の見える範囲の 2 枚。
     /// 見える範囲は実機が読む assets/glow_*.png と**同じ画素の式**（Glow）でその場に作る
     /// — 焼き直し忘れで gallery と実機の見え方が食い違わない。
-    def atlasImages(w: World.World): List[Glow.Image] =
+    pub def atlasImages(w: World.World): List[Glow.Image] =
         { name = World.atlasName(), side = w#pxAtlas#side,
           pixelAt = (x, y) -> PxSpriteAtlas.pixelAt(w#pxAtlas, x, y) } :: Glow.images()
 
