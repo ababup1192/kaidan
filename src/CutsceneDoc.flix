@@ -4,6 +4,8 @@
 // 「表であってスクリプトではない」。歩きの経路・カメラの滑り・言葉の間の取り方は
 // コード（Cutscene）側の仕事。
 // 行き先は目的のマスで書く（歩数の写経をしない）— 間取りを編集しても脚本は書き直さない。
+// この Doc は bake 専用（走っているゲームの World には載らない）— 保存即反映は
+// watchFile でなく make cutscene-watch（保存 → 焼き直し → GIF 目視）が担う。
 // fail-open — 読めない・壊れているときは defaults() へ倒し、知らないカットは黙って飛ばす。
 mod CutsceneDoc {
     use Util.Json.Json

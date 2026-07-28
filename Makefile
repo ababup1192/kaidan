@@ -15,6 +15,8 @@
 #   make golden … いまの gallery と assets/sfx を golden として祝福する
 #   make atelier-preview … atelier/ の候補と assets/ の現行を debug/atelier/ に焼く
 #   make font-candidates … atelier/fonts/*.ttf の候補を女の子の言葉の見本で debug/fonts/ に焼く
+#   make cutscene … イベントシーン(assets/*.cutscene.json)を debug/cutscene/ に焼く
+#   make cutscene-watch … 脚本の保存を見張って焼き直す(編集ループ用)
 #
 # Flix コンパイラはエンジンリポの bin/flix ラッパ経由で呼ぶ（devbox shell の外でも動く）。
 # ラッパが nix store の flix.jar 解決と JVM フラグ（-XstartOnFirstThread、test/Bake の
