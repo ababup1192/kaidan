@@ -579,6 +579,9 @@ mod World {
         else { torchLit = true | w }
 
     /// 出口の行き先へ移る。行き先の部屋が無ければ動かない（fail-open）。
+    /// 入った拍に、その部屋の "enter" の仕掛けが起きる — 言葉は入室の口上なので、
+    /// **前の部屋の言葉を閉じてから**開く（同じ拍に 2 つの言葉が重ならない）。
+    /// はじまりの部屋には入室が無いので起きない（begin は enterRoom を通らない）。
     def enterRoom(exit: MapDoc.Exit, w: World): World =
         match Rooms.byId(w#rooms, exit#toRoom) {
             case None       => w
@@ -586,7 +589,15 @@ mod World {
                 { map = room, girl = exit#entry, prev = exit#entry, moveT = 1.0,
                   walking = false, soul = soulOf(room, w#kind, w#held),
                   dialog = UiDialog.closed(), spoken = 0 | w }
+                    |> enterTrigger
         }
+
+    /// 入った部屋の "enter" の仕掛けを起こす（起きられる行が無ければ何も起きない）。
+    def enterTrigger(w: World): World =
+        MapDoc.enterTriggerOf(w#map)
+            |> Option.filter(t -> canFire(t, w))
+            |> Option.map(t -> fire(t, w))
+            |> Option.getWithDefault(w)
 
     /// 一歩を渡り終えるまで進める（テストと bake の脚本用。実機は step が拍ごとに進める）。
     pub def stepOnce(direction: Dir4.Dir4, w: World): World =

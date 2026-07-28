@@ -59,14 +59,19 @@ mod MapDoc {
         if (p#name != "") p#name else p#kind
 
     /// マスの仕掛け 1 行。表であってスクリプトではない — 分岐・順序・変数は書けない。
-    /// cell = 仕掛けのあるマス、on = 発火のしかた（"step" = 踏む / "inspect" = 決定キーで調べる）、
+    /// cell = 仕掛けのあるマス、on = 発火のしかた（"step" = 踏む / "inspect" = 決定キーで調べる /
+    /// "enter" = 部屋に入った拍に起きる）、
     /// needs = この名前を持っていなければ何も起きない（空なら誰でも）、
     /// says = 発火した拍の女の子の言葉、gives = 持ち物に入る名前（空なら何も渡さない）、
     /// once = 一度きりか（既定 true）。
     /// **needs と gives に同じ名前を書くと決して起きない** — 持つ前は needs で止まり、
     /// 持ったあとは「もう起きた」と導かれるので、書いた行がまるごと死ぬ。
     /// **"step" で起きるのは歩いて渡り切った拍だけ** — 部屋に入って立った最初のマスでは起きない
-    /// （入室のひとことは、いまは人魂か出口の先の部屋の仕事）。
+    /// （入室のひとことは on = "enter" の仕事）。
+    /// **"enter" は部屋に入った拍に起きる**（マスはどこでもよい — x / y は書かなくてよい）。
+    /// 1 部屋に "enter" の行は 1 つまで — 言葉だけの行は名札を場所から導くので、
+    /// 2 行置くと区別できない。
+    /// はじまりの部屋と、落ちてやり直した立ち上がりでは起きない（目覚めのひとりごとの仕事）。
     pub type alias Trigger = { cell = Grid.Cell, on = String, needs = String,
                                says = List[String], gives = String, once = Bool }
 
@@ -164,6 +169,11 @@ mod MapDoc {
     pub def triggerAt(on: String, cell: Grid.Cell, doc: Doc): Option[Trigger] =
         List.find(t -> t#on == on and sameCell(t#cell, cell), doc#triggers)
 
+    /// この部屋に入った拍の仕掛け（無ければ None）。マスを見ないので x / y は書かなくてよい。
+    /// 2 行書いてあれば先に書いたほうが効く（1 部屋 1 行の約束）。
+    pub def enterTriggerOf(doc: Doc): Option[Trigger] =
+        List.find(t -> t#on == "enter", doc#triggers)
+
     // ── JSON からの読み込み ──
 
     /// テキストから Doc へ（fail-open）。JSON でない・形が違うフィールドは既定へ倒す。
@@ -207,6 +217,7 @@ mod MapDoc {
               // 知らない発火のしかたは「踏む」に倒す（打ち間違えても遊びは止まらない）。
               on = match JsonCodec.stringOr("on", "step", obj) {
                   case "inspect" => "inspect"
+                  case "enter"   => "enter"
                   case _         => "step"
               },
               needs = JsonCodec.stringOr("needs", "", obj),

@@ -270,6 +270,28 @@ mod Bake {
             println("${name}: ${List.length(View.frame(ctx, w))} items")
         })
 
+    // ── 調整中の画（golden の外） ──
+
+    /// 音楽室の入りぎわの独白（triggers の検証用）。**廊下から扉を踏んで入室させる** —
+    /// on:"enter" は部屋に入った拍に起きるので、部屋へ直に置いたのでは起きない。
+    /// 「だれも いない」の言葉が出切った拍を debug/ に焼く（golden を汚さない）。
+    pub def musicHush(): Unit \ IO =
+        discard (new File("debug")).mkdirs();
+        let atlas = HeadlessFont.buildUiAtlas(ttf(), ttf());
+        let (girlTex, girlEntry) = girlFont();
+        let fonts = Map#{ girlTex => girlEntry };
+        let w0 = loadWorld();
+        let images = atlasImages(w0);
+        let cfg = { texturePath = Bakery.imagePngs("debug", images)
+                    | cfgOf("debug", atlas, w0#theme#dark) };
+        let texInfo = Bakery.imageTextureInfo(images);
+        let ctx = App.viewCtxOfFonts(atlas, fontsOf(atlas, girlEntry#atlas), design());
+        let playing = dismiss(settle(World.confirm(w0)));
+        // 音楽室行きの扉の 1 マス手前に立ち、扉を踏んで渡り切る = 入室の拍。
+        let atDoor = inRoomAt("hall4", { x = 5, y = 11 }, Dir4.Down, playing);
+        discard shoot(cfg, fonts, texInfo, ctx,
+            settle(settle(go(Dir4.Down, atDoor))), "music-hush")
+
     // ── アトリエ（候補スプライト・候補テーマのプレビュー。golden の外） ──
 
     /// atelier/*.sprite.json（候補）と assets/*.sprite.json（現行 → <名前>.current）を

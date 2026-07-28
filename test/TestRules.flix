@@ -637,6 +637,30 @@ mod TestRules {
             (World.walkable(gateSoulCell(), before),
              World.holds(charm(), given), World.walkable(gateSoulCell(), given)))
 
+    /// 部屋 b に「入った拍の独白」を 1 行だけ足した版。**マスは書かない**
+    /// （on="enter" はマスを見ないので、cell は既定のまま置いておける）。
+    def roomBGreeting(): MapDoc.Doc =
+        { triggers = { cell = { x = 0, y = 0 }, on = "enter", needs = "",
+                       says = "……しずかだ" :: Nil, gives = "", once = true } :: Nil
+          | roomB() }
+
+    def atGreeting(): World.World =
+        World.confirm(World.initial({
+            game = game(), rooms = roomA() :: roomBGreeting() :: Nil,
+            kind = KindDoc.defaults(), theme = ThemeDoc.defaults(), floor = FloorDoc.defaults(),
+            sprites = PxSpriteDoc.empty(), terrain = TerrainDoc.defaults(),
+            sfxTune = neutralTune() }))
+
+    @Test
+    def testEnterTriggerFiresOnceWhenTheRoomChanges(): Unit \ Assert =
+        // 入った拍の仕掛けは、出口を渡り切って部屋が変わった拍に起きる
+        // （踏むマスを書かなくてよい）。一度きりの行なので、出て入り直しても二度目は出ない。
+        let entered = go(atGreeting(), Dir4.Up :: rightTimes(5));
+        let again = go(dismiss(entered),
+                       Dir4.Right :: Dir4.Left :: Dir4.Left :: Dir4.Right :: Nil);
+        Assert.assertEq(expected = ("b", true, "b", false),
+            (entered#map#id, World.talking(entered), again#map#id, World.talking(again)))
+
     @Test
     def testSayOnlyTriggerLeavesTheDriftingSoulAlone(): Unit \ Assert =
         // 言葉だけの仕掛けは持ち物を増やさないので、人魂を作り直さない
