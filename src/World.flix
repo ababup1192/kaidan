@@ -93,6 +93,9 @@ mod World {
         soul = Option[Soul],
         dialog = UiDialog.Dialog,
         spoken = Int32,
+        // カメラの注視点（盤の中の px 座標）。None なら従来どおり主人公を追う。
+        // イベントシーン（Cutscene）がカット割りのために差す口で、遊びの規則は触らない。
+        gaze = Option[Vec2.Vec2],
         activeDocsWritten = String
     }
 
@@ -126,6 +129,7 @@ mod World {
           soul = soulOf(Rooms.byIdOrFirst(docs#rooms, docs#game#startRoom), docs#kind,
                         Set.empty()),
           dialog = UiDialog.closed(), spoken = 0,
+          gaze = None,
           activeDocsWritten = "" }
 
     /// ドット絵をテーマの色で解決して 1 枚のアトラスに焼く（純粋）。

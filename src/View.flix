@@ -57,9 +57,17 @@ mod View {
         let t = World.tileSize();
         let boardW = Int32.toFloat64(MapDoc.cols(w#map)) * t;
         let boardH = Int32.toFloat64(MapDoc.rowCount(w#map)) * t;
-        let girl = girlBoardCenter(w);
-        { x = Float64.round(axisOrigin(World.width(), boardW, girl#x)),
-          y = Float64.round(axisOrigin(World.height(), boardH, girl#y)) }
+        let focus = focusCenter(w);
+        { x = Float64.round(axisOrigin(World.width(), boardW, focus#x)),
+          y = Float64.round(axisOrigin(World.height(), boardH, focus#y)) }
+
+    /// カメラが見つめる点（盤の中の座標）。イベントシーンが注視点（gaze）を差していれば
+    /// そこを、差していなければ従来どおり主人公を見つめる — gaze が無い限り画は 1px も変わらない。
+    def focusCenter(w: World.World): Vec2.Vec2 =
+        match w#gaze {
+            case Some(p) => p
+            case None    => girlBoardCenter(w)
+        }
 
     /// 1 軸ぶんの盤の置き場所。screen = 画面の幅、board = 盤の幅、at = 主人公の位置（盤の中）。
     def axisOrigin(screen: Float64, board: Float64, at: Float64): Float64 =
