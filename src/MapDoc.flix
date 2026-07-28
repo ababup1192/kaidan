@@ -1,8 +1,8 @@
 // MapDoc — 部屋 1 枚（*.map.json）の宣言ドキュメント層。**1 ファイル = 1 部屋**。
 // 床板と板壁と穴の rows・置く物（掛け時計・黒板・机）・別の部屋への出口・
 // 人魂の居場所と言葉を持つ。
-// 探索の筋（どこに鍵が落ち、どの扉と人魂がその鍵で開くか）も、この Doc の
-// name / needs だけで書ける — 筋を変えるのに Flix を触らなくてよい。
+// 探索の筋（どこに何が落ち、どう拾い、どの扉と人魂がその名前で開き、どのマスで何が起きるか）も、
+// この Doc の name / take / needs と triggers だけで書ける — 筋を変えるのに Flix を触らなくてよい。
 // 部屋の束（どのファイルを読むか・id から引く）は Rooms、始まりの部屋と文言は GameDoc。
 // 歩ける・落ちる・移るの規則はコード（World）側。
 // マスは 16px、盤は 20×15 マス = 320×240px（RPGツクール2000 と同じ規格）。
@@ -24,14 +24,51 @@ mod MapDoc {
     ///                        name がその鍵の名前で、絵も lines もこの名前で引く）
     /// 知らない kind は描かれない（fail-open）。どの kind が通れないかは規則なのでコード（World）側。
     ///
-    /// name は鍵だけが使う「持ち物の名前」— 錠のかかった出口（Exit#needs）と
+    /// take = 拾い方（"step" = 踏んで拾う / "inspect" = 決定キーで調べて拾う / 空 = 拾えない）。
+    /// **書けば kind の既定を上書きする** — take を書いた物はどんな kind でも拾えるようになり、
+    /// 逆に torch / key は take を書かなければ上の既定（踏む / 調べる）に倒れる。
+    /// 書いていない Doc は今までどおり動く（fail-open）。
+    ///
+    /// name は「持ち物の名前」— 錠のかかった出口（Exit#needs）と
     /// 階段をふさぐ人魂（Soul#needs）が同じ名前で開く相手を指す。
-    /// 名前は校舎の中で一意にする（同じ名前の鍵を 2 つ置くと、片方が拾えないまま残る）。
+    /// **name を書かなければ kind そのものが持ち物の名前になる**（heldName）—
+    /// 懐中電灯は "torch" という名前の持ち物として手に入る。
+    /// 逆に言うと、**明かりになるのは "torch" という名前の持ち物だけ** — 懐中電灯に別の name を
+    /// 書くとただの持ち物になり、暗い出口は開かない（明かりにするなら name は空か "torch"）。
+    /// 名前は校舎の中で一意にする（同じ名前の物を 2 つ置くと、片方が拾えないまま残る）。
     /// **絵も name で引く** — 同じ名前のドット絵があればそれを、無ければ "key" を描く
     /// （鍵ごとに姿が違うと、新しいものを手に入れたことが一目で分かる）。
-    /// lines = その物を手に入れた拍の言葉（空なら GameDoc#keyFound に倒す）。
+    /// lines = その物を手に入れた拍の言葉（空なら明かりは GameDoc#found、
+    /// それ以外は GameDoc#keyFound に倒す）。
     pub type alias Prop = { kind = String, name = String, lines = List[String],
-                            cell = Grid.Cell }
+                            take = String, cell = Grid.Cell }
+
+    /// この物の拾い方。書いてなければ kind の既定に倒す —
+    /// 懐中電灯は踏んで拾い、鍵は調べて取り、それ以外は拾えない（空）。
+    pub def takeOf(p: Prop): String =
+        if (p#take != "") p#take
+        else match p#kind {
+            case "torch" => "step"
+            case "key"   => "inspect"
+            case _       => ""
+        }
+
+    /// 手に入れたときに持ち物へ入る名前。name を書いていなければ kind そのものが名前になる
+    /// — 懐中電灯は "torch" という名前の持ち物になる。
+    pub def heldName(p: Prop): String =
+        if (p#name != "") p#name else p#kind
+
+    /// マスの仕掛け 1 行。表であってスクリプトではない — 分岐・順序・変数は書けない。
+    /// cell = 仕掛けのあるマス、on = 発火のしかた（"step" = 踏む / "inspect" = 決定キーで調べる）、
+    /// needs = この名前を持っていなければ何も起きない（空なら誰でも）、
+    /// says = 発火した拍の女の子の言葉、gives = 持ち物に入る名前（空なら何も渡さない）、
+    /// once = 一度きりか（既定 true）。
+    /// **needs と gives に同じ名前を書くと決して起きない** — 持つ前は needs で止まり、
+    /// 持ったあとは「もう起きた」と導かれるので、書いた行がまるごと死ぬ。
+    /// **"step" で起きるのは歩いて渡り切った拍だけ** — 部屋に入って立った最初のマスでは起きない
+    /// （入室のひとことは、いまは人魂か出口の先の部屋の仕事）。
+    pub type alias Trigger = { cell = Grid.Cell, on = String, needs = String,
+                               says = List[String], gives = String, once = Bool }
 
     /// 人魂。cell = 現れるマス、lines = 話しかけたときの言葉（順に出る）、
     /// reply = はじめて言葉を聞いたあとに女の子が返すひとこと（空なら何も言わない）、
@@ -56,7 +93,8 @@ mod MapDoc {
         rows = List[String],
         props = List[Prop],
         exits = List[Exit],
-        soul = Option[Soul]
+        soul = Option[Soul],
+        triggers = List[Trigger]
     }
 
     /// コード側の既定値。部屋が読めなくても短い廊下でゲームは必ず起動する。
@@ -81,7 +119,8 @@ mod MapDoc {
               :: Nil,
           props = Nil,
           exits = Nil,
-          soul = None }
+          soul = None,
+          triggers = Nil }
 
     // ── マスの中身の読み取り（歩ける・落ちるの判断は World 側） ──
 
@@ -119,6 +158,12 @@ mod MapDoc {
     pub def propAt(cell: Grid.Cell, doc: Doc): Option[Prop] =
         List.find(p -> sameCell(p#cell, cell), doc#props)
 
+    /// その発火のしかたで、そのマスにある仕掛けの 1 行（無ければ None）。
+    /// 同じマスに 2 行書いてあれば先に書いたほうが効く — 順序を書けない表なので、
+    /// 上から最初に見つかった 1 行だけを使う。
+    pub def triggerAt(on: String, cell: Grid.Cell, doc: Doc): Option[Trigger] =
+        List.find(t -> t#on == on and sameCell(t#cell, cell), doc#triggers)
+
     // ── JSON からの読み込み ──
 
     /// テキストから Doc へ（fail-open）。JSON でない・形が違うフィールドは既定へ倒す。
@@ -141,7 +186,10 @@ mod MapDoc {
           exits = Map.get("exits", root)
               |> Option.flatMap(JsonCodec.decodeList(exitFromJson))
               |> Option.getWithDefault(d#exits),
-          soul = Map.get("soul", root) |> Option.flatMap(soulFromJson) }
+          soul = Map.get("soul", root) |> Option.flatMap(soulFromJson),
+          triggers = Map.get("triggers", root)
+              |> Option.flatMap(JsonCodec.decodeList(triggerFromJson))
+              |> Option.getWithDefault(d#triggers) }
 
     def propFromJson(json: Json): Option[Prop] =
         JsonCodec.expectObject(json) |> Option.map(obj ->
@@ -150,7 +198,23 @@ mod MapDoc {
               lines = Map.get("lines", obj)
                   |> Option.flatMap(JsonCodec.decodeList(JsonCodec.expectString))
                   |> Option.getWithDefault(Nil),
+              take = JsonCodec.stringOr("take", "", obj),
               cell = { x = JsonCodec.intOr("x", 0, obj), y = JsonCodec.intOr("y", 0, obj) } })
+
+    def triggerFromJson(json: Json): Option[Trigger] =
+        JsonCodec.expectObject(json) |> Option.map(obj ->
+            { cell = { x = JsonCodec.intOr("x", 0, obj), y = JsonCodec.intOr("y", 0, obj) },
+              // 知らない発火のしかたは「踏む」に倒す（打ち間違えても遊びは止まらない）。
+              on = match JsonCodec.stringOr("on", "step", obj) {
+                  case "inspect" => "inspect"
+                  case _         => "step"
+              },
+              needs = JsonCodec.stringOr("needs", "", obj),
+              says = Map.get("says", obj)
+                  |> Option.flatMap(JsonCodec.decodeList(JsonCodec.expectString))
+                  |> Option.getWithDefault(Nil),
+              gives = JsonCodec.stringOr("gives", "", obj),
+              once = JsonCodec.boolOr("once", true, obj) })
 
     def soulFromJson(json: Json): Option[Soul] =
         JsonCodec.expectObject(json) |> Option.map(obj ->

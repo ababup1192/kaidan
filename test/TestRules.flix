@@ -24,7 +24,7 @@ mod TestRules {
               :: Nil,
           props = Nil,
           exits = { cell = { x = 7, y = 1 }, toRoom = "b", entry = { x = 1, y = 1 }, needs = "", needsLight = false } :: Nil,
-          soul = None }
+          soul = None, triggers = Nil }
 
     def roomB(): MapDoc.Doc =
         { version = 1, id = "b", name = "部屋b",
@@ -39,7 +39,7 @@ mod TestRules {
                  { cell = { x = 1, y = 1 }, toRoom = "a", entry = { x = 7, y = 1 }, needs = "", needsLight = false }
               :: { cell = { x = 4, y = 1 }, toRoom = "どこでもない", entry = { x = 1, y = 1 }, needs = "", needsLight = false }
               :: Nil,
-          soul = None }
+          soul = None, triggers = Nil }
 
     /// 歩き・落下の脚本で使う Doc。ひとりごとは黙らせる（歩けるかどうかの試験に
     /// 言葉の送りを混ぜない）。ひとりごと自体は testGirlSpeaksBeforeWalking で試す。
@@ -63,14 +63,14 @@ mod TestRules {
               :: "#..o....#"
               :: "#########"
               :: Nil,
-          props = { kind = "desk", name = "", lines = Nil, cell = { x = 2, y = 1 } }
-              :: { kind = "chair", name = "", lines = Nil, cell = { x = 2, y = 2 } }
-              :: { kind = "door", name = "", lines = Nil, cell = { x = 7, y = 1 } }
+          props = { kind = "desk", name = "", lines = Nil, take = "", cell = { x = 2, y = 1 } }
+              :: { kind = "chair", name = "", lines = Nil, take = "", cell = { x = 2, y = 2 } }
+              :: { kind = "door", name = "", lines = Nil, take = "", cell = { x = 7, y = 1 } }
               :: Nil,
           exits = Nil,
           soul = Some({ cell = { x = 6, y = 1 },
                         lines = "……ここに いた" :: "‥‥まだ かえらないの" :: Nil,
-                        reply = Nil, needs = "" }) }
+                        reply = Nil, needs = "" }), triggers = Nil }
 
     def deskCell(): Grid.Cell = { x = 2, y = 1 }
 
@@ -399,11 +399,11 @@ mod TestRules {
     def roomK(): MapDoc.Doc =
         { version = 1, id = "k", name = "錠の間",
           rows = "#########" :: "#.......#" :: "#.......#" :: "#########" :: Nil,
-          props = { kind = "key", name = silver(), lines = Nil, cell = keyCell() } :: Nil,
+          props = { kind = "key", name = silver(), lines = Nil, take = "", cell = keyCell() } :: Nil,
           exits = { cell = lockedCell(), toRoom = "b", entry = { x = 1, y = 1 },
                     needs = silver(), needsLight = false } :: Nil,
           soul = Some({ cell = guardCell(), lines = "……とおさない" :: Nil,
-                        reply = Nil, needs = silver() }) }
+                        reply = Nil, needs = silver() }), triggers = Nil }
 
     /// 錠の間で歩き出した直後（鍵の 1 マス上に立つ）。
     def atLocked(): World.World =
@@ -461,8 +461,16 @@ mod TestRules {
              AudioView.cues({ before = turned, after = turned })))
 
     /// 明かりの要る出口を持つ部屋（懐中電灯は roomK に置かず、持ち物だけで試す）。
+    /// 懐中電灯の落ちているマス（出口へ向かう通りから 1 段はずれた所に置く
+    /// — 手ぶらの脚本が通りすがりに拾ってしまわないため）。
+    def torchCell(): Grid.Cell = { x = 4, y = 2 }
+
+    /// 明かりの要る出口を持つ部屋。懐中電灯は **take を書かずに** 置く
+    /// — 「torch は踏んで拾う」という kind の既定をこの 1 本で通す。
     def roomLit(): MapDoc.Doc =
-        { exits = { cell = lockedCell(), toRoom = "b", entry = { x = 1, y = 1 },
+        { props = { kind = "torch", name = "", lines = Nil, take = "", cell = torchCell() }
+                      :: roomK()#props,
+          exits = { cell = lockedCell(), toRoom = "b", entry = { x = 1, y = 1 },
                     needs = "", needsLight = true } :: Nil | roomK() }
 
     def atDarkHall(): World.World =
@@ -477,11 +485,14 @@ mod TestRules {
     @Test
     def testDarkExitNeedsTheTorch(): Unit \ Assert =
         // 明かりの要る出口は、手ぶらでは押しても通れず「あかりを さがそう」と言う。
-        // 懐中電灯を持てば通れる（鍵と違って回す一拍は要らない）。
+        // 懐中電灯は take を書かなくても踏んだだけで手に入り（kind の既定）、
+        // 持てば通れる（鍵と違って回す一拍は要らない）。
         let empty = go(atDarkHall(), rightTimes(5));
-        let holding = go({ hasTorch = true | atDarkHall() }, rightTimes(5));
-        Assert.assertEq(expected = ("k", true, "b"),
-            (empty#map#id, World.talking(empty), holding#map#id))
+        let picked = dismiss(go(atDarkHall(), Dir4.Down :: Dir4.Right :: Dir4.Right :: Nil));
+        let holding = go(picked, Dir4.Up :: rightTimes(3));
+        Assert.assertEq(expected = ("k", true, true, "b"),
+            (empty#map#id, World.talking(empty),
+             World.hasLight(picked), holding#map#id))
 
     @Test
     def testGuardSoulStepsAsideWhenTheKeyIsFound(): Unit \ Assert =
@@ -497,6 +508,174 @@ mod TestRules {
         Assert.assertEq(expected = true, World.soulAt(guardCell(), waited))
 
     // ══════════════════════════════════════════════════════
+    // 宣言で決まる拾い方と、マスの仕掛け(triggers)
+    //
+    // 仕掛けは**表であってスクリプトではない** — 1 行が「どのマスで・どう起こすと・
+    // 何を言い・何をくれるか」だけを書く(分岐も順序も変数も書けない)。
+    // ここで確かめるのは、その表が鍵と同じ 1 つの袋(held)を通ること。
+    //
+    //   部屋 t          x= 1 2 3 4 5 6 7
+    //   #########   y=1    . . I . . . G     I = 調べると起きる仕掛け(on="inspect")
+    //   #..I...G#   y=2    T . W . N . V     G = 道をふさぐ人魂(V の gives で退く)
+    //   #T.W.N.V#
+    //   #########       T = 踏んで拾える物(take="step" の宣言だけで拾える)
+    //                   W = 踏むと言葉が出る一度きりの仕掛け(gives なし)
+    //                   N = needs 付きの仕掛け   V = 物をくれる仕掛け
+    // ══════════════════════════════════════════════════════
+
+    /// 踏んで拾う物の名前と、それを needs に持つ仕掛けの錠(fixture の唯一の出どころ)。
+    def amulet(): String = "amulet"
+
+    /// 仕掛けが渡す物の名前（人魂の needs と同じ名前 = 同じ規則を通る証拠）。
+    def charm(): String = "charm"
+
+    def amuletCell(): Grid.Cell = { x = 1, y = 2 }
+    def whisperCell(): Grid.Cell = { x = 3, y = 2 }
+    def needsCell(): Grid.Cell = { x = 5, y = 2 }
+    def givesCell(): Grid.Cell = { x = 7, y = 2 }
+    def inspectCell(): Grid.Cell = { x = 3, y = 1 }
+    def gateSoulCell(): Grid.Cell = { x = 7, y = 1 }
+    /// 人魂の隣にある、調べると言葉の出る一度きりの行（使い切ったあとを見るため）。
+    def scratchCell(): Grid.Cell = { x = 6, y = 1 }
+    /// 当たりのある物（棚）を置くマス。
+    def cabinetCell(): Grid.Cell = { x = 4, y = 2 }
+
+    /// 踏んで拾える物。kind は kind の表に無い名前 — **絵も既定の拾い方も無い kind** でも、
+    /// take と name の宣言だけで拾える(懐中電灯の特別扱いがコードから消えた証拠)。
+    def amuletProp(): MapDoc.Prop =
+        { kind = "charmDoll", name = amulet(), lines = "……おまもり" :: Nil,
+          take = "step", cell = amuletCell() }
+
+    def roomT(): MapDoc.Doc =
+        { version = 1, id = "t", name = "仕掛けの間",
+          rows = "#########" :: "#.......#" :: "#.......#" :: "#########" :: Nil,
+          props = amuletProp() :: Nil,
+          exits = Nil,
+          soul = Some({ cell = gateSoulCell(), lines = "……とおさない" :: Nil,
+                        reply = Nil, needs = charm() }),
+          triggers =
+                 { cell = whisperCell(), on = "step", needs = "",
+                   says = "……だれか よんだ" :: Nil, gives = "", once = true }
+              :: { cell = needsCell(), on = "step", needs = amulet(),
+                   says = "……おまもりが あたたかい" :: Nil, gives = "", once = true }
+              :: { cell = givesCell(), on = "step", needs = "",
+                   says = Nil, gives = charm(), once = true }
+              :: { cell = inspectCell(), on = "inspect", needs = "",
+                   says = "……ゆかに きずが ある" :: Nil, gives = "", once = true }
+              :: { cell = scratchCell(), on = "inspect", needs = "",
+                   says = "……かべに ひっかき きず" :: Nil, gives = "", once = true }
+              :: Nil }
+
+    /// 仕掛けの間の、番人ではなく **ただ漂う人魂** が居る版
+    /// （持ち物の増えない仕掛けが人魂に触らないことを見るため）。
+    def roomDrift(): MapDoc.Doc =
+        { id = "td",
+          soul = Some({ cell = { x = 1, y = 1 }, lines = "……" :: Nil,
+                        reply = Nil, needs = "" }) | roomT() }
+
+    /// 当たりのある物（棚）を「調べて拾える」ものとして置いた部屋。
+    /// 棚は左右 1 マスぶん足を止めるので、拾う前はその列を通れない。
+    def roomShelf(): MapDoc.Doc =
+        { id = "s",
+          props = { kind = "cabinet", name = "randoseru", lines = Nil,
+                    take = "inspect", cell = cabinetCell() } :: Nil,
+          soul = None, triggers = Nil | roomT() }
+
+    /// その部屋のそのマスで歩き出した直後(立った拍には何も起きない)。
+    def atRoom(room: MapDoc.Doc, start: Grid.Cell): World.World =
+        World.confirm(World.initial({
+            game = { startRoom = room#id, start = start, opening = Nil | GameDoc.defaults() },
+            rooms = roomA() :: roomB() :: room :: Nil,
+            kind = KindDoc.defaults(), theme = ThemeDoc.defaults(), floor = FloorDoc.defaults(),
+            sprites = PxSpriteDoc.empty(), terrain = TerrainDoc.defaults(),
+            sfxTune = neutralTune() }))
+
+    def atTriggers(start: Grid.Cell): World.World = atRoom(roomT(), start)
+
+    /// 人魂の居どころと、次の一歩までの数え（作り直されるとここが元へ戻る）。
+    def soulSpot(w: World.World): Option[(Int32, Int32, Int32, Float64)] =
+        w#soul |> Option.map(s -> (s#cell#x, s#cell#y, s#hops, s#restGauge))
+
+    /// cell の 1 マス上（そこへ踏み込むための立ち位置）。
+    def above(cell: Grid.Cell): Grid.Cell = { x = cell#x, y = cell#y - 1 }
+
+    @Test
+    def testAnyKindIsTakenWhenItDeclaresStep(): Unit \ Assert =
+        // 拾い方は kind ではなく宣言が決める。懐中電灯でも鍵でもない kind に
+        // take="step" と name を書けば、踏んだだけでその名前が持ち物に入る。
+        let before = atTriggers(above(amuletCell()));
+        let taken = go(before, Dir4.Down :: Nil);
+        let name = MapDoc.heldName(amuletProp());
+        Assert.assertEq(expected = (false, true),
+            (World.holds(name, before), World.holds(name, taken)))
+
+    @Test
+    def testSayOnlyTriggerFiresOnlyOnce(): Unit \ Assert =
+        // 物をくれない（言葉だけの）一度きりの仕掛けは、離れて踏み直しても二度目は出ない
+        // — 持ち物から導けないので、起きた名札が fired に残っている。
+        let first = go(atTriggers(above(whisperCell())), Dir4.Down :: Nil);
+        let again = go(dismiss(first), Dir4.Up :: Dir4.Down :: Nil);
+        Assert.assertEq(expected = (true, false),
+            (World.talking(first), World.talking(again)))
+
+    @Test
+    def testTriggerStaysSilentUntilItsNeedsAreHeld(): Unit \ Assert =
+        // needs 付きの仕掛けは、その名前を持つまで踏んでも黙っている（錠と同じ規則）。
+        let barehanded = go(atTriggers(above(needsCell())), Dir4.Down :: Nil);
+        let holding = go({ held = Set#{amulet()} | atTriggers(above(needsCell())) },
+                         Dir4.Down :: Nil);
+        Assert.assertEq(expected = (false, true),
+            (World.talking(barehanded), World.talking(holding)))
+
+    @Test
+    def testTriggerGiftUnblocksTheGuardSoul(): Unit \ Assert =
+        // 仕掛けの gives も鍵と同じ袋に入るので、その名前を needs にしている人魂は
+        // 受け取った拍にその場で退く（鍵の prop と規則を分けていない証拠）。
+        let before = atTriggers({ x = givesCell()#x - 1, y = givesCell()#y });
+        let given = go(before, Dir4.Right :: Nil);
+        Assert.assertEq(expected = (false, true, true),
+            (World.walkable(gateSoulCell(), before),
+             World.holds(charm(), given), World.walkable(gateSoulCell(), given)))
+
+    @Test
+    def testSayOnlyTriggerLeavesTheDriftingSoulAlone(): Unit \ Assert =
+        // 言葉だけの仕掛けは持ち物を増やさないので、人魂を作り直さない
+        // — 次の一歩を待っている途中の人魂が、踏んだ拍に数え直されない。
+        let waited = World.step(None, KindDoc.defaults()#soulRest * 0.5,
+                                atRoom(roomDrift(), above(whisperCell())));
+        let fired = go(waited, Dir4.Down :: Nil);
+        Assert.assertEq(expected = (soulSpot(waited), true),
+            (soulSpot(fired), World.talking(fired)))
+
+    @Test
+    def testTakenPropStopsBlockingTheWay(): Unit \ Assert =
+        // 当たりのある kind でも、拾える宣言があって手に入れれば床から消える
+        // — 見えないのに通れない「透明な壁」を残さない（絵が消えるのと同じ答えで通れる）。
+        let before = { facing = Dir4.Down | atRoom(roomShelf(), above(cabinetCell())) };
+        let taken = World.confirm(before);
+        Assert.assertEq(expected = (false, true),
+            (World.walkable(cabinetCell(), before), World.walkable(cabinetCell(), taken)))
+
+    @Test
+    def testSpentInspectTriggerLetsTheSoulBeSpokenTo(): Unit \ Assert =
+        // 使い切った一度きりの行は「無い」のと同じ — その上に立っていても
+        // 正面の人魂に話しかけられる（起きられない行が話しかけを飲まない）。
+        let scratched = World.confirm({ facing = Dir4.Right | atTriggers(scratchCell()) });
+        let spoken = World.confirm(dismiss(scratched));
+        Assert.assertEq(expected = (true, true),
+            (World.girlTalking(scratched),
+             World.talking(spoken) and not World.girlTalking(spoken)))
+
+    @Test
+    def testInspectTriggerNeedsTheConfirmKey(): Unit \ Assert =
+        // on="inspect" の仕掛けは踏んでも起きない。目の前を決定キーで調べたときだけ起きる。
+        let standing = atTriggers({ x = inspectCell()#x - 1, y = inspectCell()#y });
+        let stepped = go(standing, Dir4.Right :: Nil);
+        let inspected = World.confirm({ facing = Dir4.Right | standing });
+        Assert.assertEq(expected = (false, true),
+            (World.talking(stepped), World.talking(inspected)))
+
+    // ══════════════════════════════════════════════════════
     // 鳴らす音の決まり(AudioView)
     // ══════════════════════════════════════════════════════
 
@@ -504,8 +683,8 @@ mod TestRules {
     def roomD(): MapDoc.Doc =
         { version = 1, id = "d", name = "時計の間",
           rows = "#####" :: "#...#" :: "#####" :: Nil,
-          props = { kind = "clock", name = "", lines = Nil, cell = { x = 3, y = 1 } } :: Nil,
-          exits = Nil, soul = None }
+          props = { kind = "clock", name = "", lines = Nil, take = "", cell = { x = 3, y = 1 } } :: Nil,
+          exits = Nil, soul = None, triggers = Nil }
 
     def atClock(): World.World =
         World.confirm(World.initial({
@@ -581,14 +760,14 @@ mod TestRules {
               :: Nil,
           props = Nil,
           exits = { cell = pianoDoor(), toRoom = "m", entry = { x = 1, y = 1 }, needs = "", needsLight = false } :: Nil,
-          soul = None }
+          soul = None, triggers = Nil }
 
     def musicRoom(): MapDoc.Doc =
         { version = 1, id = "m", name = "おんがくしつ",
           rows = "#####" :: "#...#" :: "#####" :: Nil,
-          props = { kind = "piano", name = "", lines = Nil, cell = { x = 2, y = 1 } } :: Nil,
+          props = { kind = "piano", name = "", lines = Nil, take = "", cell = { x = 2, y = 1 } } :: Nil,
           exits = Nil,
-          soul = None }
+          soul = None, triggers = Nil }
 
     /// ろうかの x に立って歩き出した直後。
     def atHall(x: Int32): World.World =

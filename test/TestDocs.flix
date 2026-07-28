@@ -24,20 +24,29 @@ mod TestDocs {
 
     @Test
     def testMapRowsPropsExitsFollowJson(): Unit \ Assert =
-        // rows の形・置く物の数・出口の中身は JSON に追随する。
+        // rows の形・置く物の数と拾い方・出口の中身・マスの仕掛け 1 行は JSON に追随する。
+        // 仕掛けの on / once は書かなければ「踏む・一度きり」に倒れ、
+        // 知らない on も「踏む」に倒れる(打ち間違えても遊びは止まらない)。
         let text = "{\"version\":1,"
             + " \"rows\":[\"####\",\"#.o#\",\"####\"],"
             + " \"props\":[{\"kind\":\"clock\",\"x\":1,\"y\":0},"
-            + "            {\"kind\":\"desk\",\"x\":2,\"y\":1}],"
-            + " \"exits\":[{\"x\":1,\"y\":1,\"to\":\"hall9\",\"entryX\":3,\"entryY\":4}]}";
+            + "            {\"kind\":\"desk\",\"x\":2,\"y\":1,\"take\":\"step\"}],"
+            + " \"exits\":[{\"x\":1,\"y\":1,\"to\":\"hall9\",\"entryX\":3,\"entryY\":4}],"
+            + " \"triggers\":[{\"x\":2,\"y\":1,\"says\":[\"あ\"],\"gives\":\"charm\"},"
+            + "              {\"x\":2,\"y\":2,\"on\":\"ゆする\",\"says\":[\"い\"]}]}";
         let doc = MapDoc.fromJson(text) |> Option.getWithDefault(MapDoc.defaults());
         let gate = MapDoc.exitAt({ x = 1, y = 1 }, doc);
+        let spot = MapDoc.triggerAt("step", { x = 2, y = 1 }, doc);
         Assert.assertEq(
-            expected = (3, 2, Some("desk"), Some("hall9"), Some((3, 4))),
+            expected = (3, 2, Some("desk"), Some("step"), Some("hall9"), Some((3, 4)),
+                        Some(("charm", 1, true)), true),
             (MapDoc.rowCount(doc), List.length(doc#props),
              MapDoc.propAt({ x = 2, y = 1 }, doc) |> Option.map(p -> p#kind),
+             MapDoc.propAt({ x = 2, y = 1 }, doc) |> Option.map(MapDoc.takeOf),
              gate |> Option.map(e -> e#toRoom),
-             gate |> Option.map(e -> (e#entry#x, e#entry#y))))
+             gate |> Option.map(e -> (e#entry#x, e#entry#y)),
+             spot |> Option.map(t -> (t#gives, List.length(t#says), t#once)),
+             not Option.isEmpty(MapDoc.triggerAt("step", { x = 2, y = 2 }, doc))))
 
     @Test
     def testMapSoulIsOptionalAndCarriesLines(): Unit \ Assert =

@@ -55,7 +55,9 @@ mod World {
     /// girl = 渡り先のマス、prev = 渡り始めたマス、moveT = 渡り具合（0 = 出たところ、
     /// 1 = 着いた＝止まっている）、facing = 向き、steps = 歩いたマス数、
     /// walking = いま足を動かしているか（コマは歩数で回す）、
-    /// elapsed = 起動からの秒（炎の揺らぎと時計の針に使う）。
+    /// elapsed = 起動からの秒（炎の揺らぎと時計の針に使う）、
+    /// held = 持ち物の名前（懐中電灯も鍵も同じ袋に入る）、
+    /// fired = もう起きた仕掛けの名札（物をくれない、言葉だけの一度きりの行のため）。
     pub type alias World = {
         game = GameDoc.Doc,
         rooms = List[MapDoc.Doc],
@@ -80,8 +82,8 @@ mod World {
         risen = Bool,
         wakeClock = Float64,
         openingSaid = Bool,
-        hasTorch = Bool,
-        keys = Set[String],
+        held = Set[String],
+        fired = Set[String],
         unlocked = Set[String],
         torchLit = Bool,
         torchClock = Float64,
@@ -116,7 +118,7 @@ mod World {
           girl = docs#game#start, prev = docs#game#start, moveT = 1.0,
           facing = Dir4.Down, steps = 0, walking = false,
           risen = false, wakeClock = 0.0, openingSaid = false,
-          hasTorch = false, keys = Set.empty(), unlocked = Set.empty(),
+          held = Set.empty(), fired = Set.empty(), unlocked = Set.empty(),
           torchLit = false, torchClock = 0.0,
           elapsed = 0.0,
           pianoVolume = 0.0,
@@ -160,7 +162,7 @@ mod World {
           girl = w#game#start, prev = w#game#start, moveT = 1.0,
           facing = Dir4.Down, steps = 0, walking = false,
           risen = List.isEmpty(w#game#opening), wakeClock = 0.0, openingSaid = false,
-          hasTorch = false, keys = Set.empty(), unlocked = Set.empty(),
+          held = Set.empty(), fired = Set.empty(), unlocked = Set.empty(),
           torchLit = false, torchClock = 0.0,
           soul = soulOf(room, w#kind, Set.empty()), dialog = UiDialog.closed(), spoken = 0 | w }
 
@@ -203,9 +205,16 @@ mod World {
     /// 置いてある物が行き止まりになるか。床に置いた物は通れず、壁の掛け物・引き戸・階段は
     /// 床をふさがない（踏んで抜けるマス）。どの kind が通れないかは規則なので
     /// Doc でなくここで決める。
+    /// もう手に入れて、床から消えた物か（拾える宣言があり、その名前を持っている）。
+    /// **絵を消すのも足止めを解くのもこの 1 つの答えで決める** — 見えないのに通れない
+    /// 「透明な壁」を残さない（View.props も同じ門を通る）。
+    pub def takenAway(p: MapDoc.Prop, w: World): Bool =
+        MapDoc.takeOf(p) != "" and holds(MapDoc.heldName(p), w)
+
     pub def blockedByProp(cell: Grid.Cell, w: World): Bool =
         w#map#props |> List.exists(p ->
-            cell#y <= p#cell#y and cell#y >= p#cell#y - blockRise(p#kind)
+            not takenAway(p, w)
+                and cell#y <= p#cell#y and cell#y >= p#cell#y - blockRise(p#kind)
                 and Int32.abs(cell#x - p#cell#x) <= blockSpan(p#kind))
 
     /// 置く物が足を止める幅（中心のマスから左右に何マスぶんか。-1 = 通れる）。
@@ -251,7 +260,7 @@ mod World {
 
     /// この部屋に振り子時計がかかっているか（静かな部屋で刻みを鳴らすかの判断に使う）。
     pub def hasClock(w: World): Bool =
-        List.exists(p -> p#kind == "clock", w#map#props)
+        List.exists(p -> p#kind == "clock" and not takenAway(p, w), w#map#props)
 
     /// いま言葉が出ているか（出ている間は女の子も人魂も動かない）。
     pub def talking(w: World): Bool =
@@ -392,28 +401,96 @@ mod World {
     /// 出口なら別の部屋へ移る。どちらでもなければ、ただ立つ。
     /// 錠のかかった出口は**踏めるが移らない** — 板壁にすると扉があることに気づけないので、
     /// 扉の前まで行けて、そこで鍵が無いと分かるようにする。
+    /// **出口マスに置いた物と仕掛けは移りが勝つ** — 移る拍に言葉は出せないので、そこには置かない
+    /// （通れない出口＝錠や暗がりのマスでは、まだ移らないので今までどおり拾えるし起きる）。
     def arrive(w: World): World =
-        let landed = { prev = w#girl, moveT = 1.0 | w } |> takeTorch;
-        if (MapDoc.pitAt(landed#girl, landed#map))
-            { phase = Phase.Fallen, walking = false | landed }
+        let stood = { prev = w#girl, moveT = 1.0 | w };
+        if (MapDoc.pitAt(stood#girl, stood#map))
+            { phase = Phase.Fallen, walking = false | stood }
         else
-            match MapDoc.exitAt(landed#girl, landed#map) {
-                case None       => landed
-                case Some(exit) =>
-                    if (passable(exit, landed)) enterRoom(exit, landed) else landed
+            match MapDoc.exitAt(stood#girl, stood#map) {
+                case Some(exit) if passable(exit, stood) => enterRoom(exit, stood)
+                case _                                   => landOn(stood)
             }
 
-    /// 立ったマスに懐中電灯が落ちていれば拾う。一度拾えば部屋を移っても持ったまま。
-    /// 拾った拍に喜びのひとりごとが出て、言い終えてからひと呼吸おいて明かりが点く。
-    pub def takeTorch(w: World): World =
-        if (w#hasTorch or not torchAt(w#girl, w)) w
-        else { hasTorch = true, torchClock = 0.0 | w } |> girlSays(w#game#found)
+    /// 立ったマスで起きること。**同じマスに拾い物と仕掛けを置いたら拾い物が勝つ** —
+    /// 拾った言葉を仕掛けの言葉で上書きさせない（一歩に出る言葉は 1 つ）。
+    def landOn(w: World): World =
+        if (Option.isEmpty(takableBy("step", w#girl, w))) stepTrigger(w) else pickupUnderfoot(w)
 
-    // ── 鍵と錠（探索の筋） ──
+    /// 立ったマスに「踏んで拾う」物が落ちていれば拾う（懐中電灯がこれにあたる）。
+    /// 一度拾えば部屋を移っても持ったまま。
+    /// 拾った拍に喜びのひとりごとが出て、言い終えてからひと呼吸おいて明かりが点く。
+    pub def pickupUnderfoot(w: World): World =
+        match takableBy("step", w#girl, w) {
+            case None        => w
+            case Some(found) => give(found, w)
+        }
+
+    /// 立ったマスの仕掛けを踏んで起こす（起きられる行が無ければ何も起きない）。
+    def stepTrigger(w: World): World =
+        readyTrigger("step", w#girl, w)
+            |> Option.map(t -> fire(t, w))
+            |> Option.getWithDefault(w)
+
+    // ── 持ち物と錠と仕掛け（探索の筋） ──
     //
-    // 鍵は「持ち物の名前」でしかない。どこに落ちていて何が開くかは部屋の Doc が決め
-    // （Prop#name / Exit#needs / Soul#needs）、ここには「名前が揃えば開く」規則だけを置く。
+    // 鍵も懐中電灯も「持ち物の名前」でしかなく、held という 1 つの袋に入る
+    // — 懐中電灯だけの特別な欄は持たない（"torch" という名前の持ち物が明かり、が唯一の規約）。
+    // どこに落ちていて何が開くかは部屋の Doc が決め（Prop#name / Prop#take /
+    // Exit#needs / Soul#needs）、ここには「名前が揃えば開く」規則だけを置く。
+    // マスの仕掛け（MapDoc#triggers）も同じ袋を通る — needs で読み、gives で足すだけの表で、
+    // 分岐も順序も書けない。物をくれる行は「もう起きたか」を持ち物から導き
+    // （取った印を Doc に書き戻さない・導出できる値は World に置かない）、
+    // 言葉だけの行にかぎって fired に名札を残す。
     // 校舎を何階まで広げても、足すのは JSON だけで済む。
+
+    /// 明かりになる持ち物の名前（規約）。2 本目のゲームでもこの名前で明かりを作る。
+    pub def lightItem(): String = "torch"
+
+    /// その名前の物を持っているか。
+    pub def holds(name: String, w: World): Bool =
+        Set.memberOf(name, w#held)
+
+    /// 手に明かりがあるか（"torch" という名前の持ち物を持っているか）。
+    pub def hasLight(w: World): Bool =
+        holds(lightItem(), w)
+
+    /// 仕掛け 1 行の名札。JSON に書かせず場所から導く
+    /// — 書かせると id を付け忘れた行どうしがぶつかる。
+    def triggerId(t: MapDoc.Trigger, w: World): String =
+        "${w#map#id}:${t#cell#x},${t#cell#y}"
+
+    /// その仕掛けがもう起きているか。物をくれる行は持ち物から導き（鍵と同じ規則）、
+    /// 言葉だけの行は名札が残っているかで見る。
+    def firedAlready(t: MapDoc.Trigger, w: World): Bool =
+        if (t#gives != "") holds(t#gives, w)
+        else Set.memberOf(triggerId(t, w), w#fired)
+
+    /// いまその行を起こせるか。一度きりの行がもう起きていれば起きず、
+    /// needs の名前を持っていなければ黙ったまま（起きるかどうかの判断はここだけ）。
+    def canFire(t: MapDoc.Trigger, w: World): Bool =
+        not (t#once and firedAlready(t, w)) and opened(t#needs, w#held)
+
+    /// そのマスの、いま起きられる仕掛けの行（起きられない行は**無いのと同じ**に見せる —
+    /// 使い切った行のマスに立っていても、正面の人魂には話しかけられる）。
+    def readyTrigger(on: String, cell: Grid.Cell, w: World): Option[MapDoc.Trigger] =
+        MapDoc.triggerAt(on, cell, w#map) |> Option.filter(t -> canFire(t, w))
+
+    /// 仕掛けの 1 行を起こす。物をくれる行は持ち物に足して番人を見直し、
+    /// 言葉だけの行は名札を残すだけ — **持ち物が変わらないなら人魂には触らない**
+    /// （漂っている途中の人魂が、踏んだ拍に生まれた場所へ跳ぶのを防ぐ）。
+    def fire(t: MapDoc.Trigger, w: World): World =
+        if (not canFire(t, w)) w
+        else if (t#gives == "")
+            { fired = Set.insert(triggerId(t, w), w#fired) | w } |> girlSays(t#says)
+        else
+            { held = Set.insert(t#gives, w#held) | w } |> refreshSoul |> girlSays(t#says)
+
+    /// 持ち物が増えた拍に番人を見直す。**退くかどうかの答えが変わった時だけ**手を入れる —
+    /// ただ漂っている人魂は持ち物と関わりが無いので、渡っている途中の一歩を巻き戻さない。
+    def refreshSoul(w: World): World =
+        if (Option.isEmpty(soulOf(w#map, w#kind, w#held))) { soul = None | w } else w
 
     /// needs の錠が開いているか。needs が空なら錠そのものが無い（鍵いらず）。
     def opened(needs: String, held: Set[String]): Bool =
@@ -424,29 +501,39 @@ mod World {
     def stepsAside(needs: String, held: Set[String]): Bool =
         needs != "" and Set.memberOf(needs, held)
 
-    /// その名前の鍵を持っているか。
+    /// その名前の鍵を持っているか。**鍵も持ち物の一つ**なので、規則は holds と同じ。
     pub def hasKey(name: String, w: World): Bool =
-        Set.memberOf(name, w#keys)
+        holds(name, w)
 
     /// そのマスに（まだ取っていない）鍵が落ちているか。
     /// 取ったかどうかは持ち物から導く — 取った印を部屋の Doc に書き戻さない。
     pub def keyAt(cell: Grid.Cell, w: World): Bool =
-        not Option.isEmpty(keyOn(cell, w))
+        not Option.isEmpty(takableBy("inspect", cell, w))
 
-    /// そのマスに落ちている、まだ取っていない鍵（無ければ None）。
-    def keyOn(cell: Grid.Cell, w: World): Option[MapDoc.Prop] =
+    /// そのマスに落ちている、その拾い方で、まだ取っていない物（無ければ None）。
+    def takableBy(how: String, cell: Grid.Cell, w: World): Option[MapDoc.Prop] =
         w#map#props
-            |> List.find(p -> p#kind == "key" and MapDoc.sameCell(p#cell, cell)
-                              and not hasKey(p#name, w))
+            |> List.find(p -> MapDoc.takeOf(p) == how and MapDoc.sameCell(p#cell, cell)
+                              and not holds(MapDoc.heldName(p), w))
 
-    /// 鍵を手に取る。**言葉は鍵が持っている**（無ければ GameDoc#keyFound）—
-    /// 鍵ごとに違う一言が出るので、新しいものを手に入れたことが分かる。
+    /// 物を手に入れる。**言葉はその物が持っている**（無ければ GameDoc の既定）—
+    /// 物ごとに違う一言が出るので、新しいものを手に入れたことが分かる。
+    /// 明かりを手にした拍からは、点くまでのためを数え直す。
     /// 手にした拍に人魂を起こし直す — 同じ部屋の番人なら、その場で道が空く
     /// （部屋を出入りするまで待たせない）。
-    def take(found: MapDoc.Prop, w: World): World =
-        let held = Set.insert(found#name, w#keys);
-        let said = if (List.isEmpty(found#lines)) w#game#keyFound else found#lines;
-        { keys = held, soul = soulOf(w#map, w#kind, held) | w } |> girlSays(said)
+    def give(found: MapDoc.Prop, w: World): World =
+        let name = MapDoc.heldName(found);
+        { held = Set.insert(name, w#held),
+          torchClock = if (name == lightItem()) 0.0 else w#torchClock | w }
+            |> refreshSoul
+            |> girlSays(foundLines(found, w#game))
+
+    /// 手に入れた拍の言葉。物が持っていればそれ、持っていなければ
+    /// 明かりは GameDoc#found・それ以外は GameDoc#keyFound に倒す。
+    def foundLines(found: MapDoc.Prop, game: GameDoc.Doc): List[String] =
+        if (not List.isEmpty(found#lines)) found#lines
+        else if (MapDoc.heldName(found) == lightItem()) game#found
+        else game#keyFound
 
     /// その出口を通れるか（錠がかかっていない、または鍵で開けたあと）。
     /// **鍵を持っているだけでは通れない** — 開ける一拍を挟むので、
@@ -456,7 +543,7 @@ mod World {
 
     /// 明かりの要る出口を通れる明るさがあるか（要らない出口はいつでも真）。
     def lit(exit: MapDoc.Exit, w: World): Bool =
-        not exit#needsLight or w#hasTorch
+        not exit#needsLight or hasLight(w)
 
     /// まだ開けていない錠のマスか（開くまでは板壁と同じで足を出せない）。
     def lockedAt(cell: Grid.Cell, w: World): Bool =
@@ -473,7 +560,7 @@ mod World {
             case Some(exit) =>
                 if (passable(exit, w)) w
                 else if (not lit(exit, w)) girlSays(w#game#needLight, w)
-                else if (opened(exit#needs, w#keys))
+                else if (opened(exit#needs, w#held))
                     { unlocked = Set.insert(exit#needs, w#unlocked) | w }
                         |> girlSays(w#game#unlocking)
                 else
@@ -488,13 +575,8 @@ mod World {
 
     /// ためが済んだら明かりを点ける。点いた拍は AudioView がスイッチの音を鳴らす。
     def lightTorch(w: World): World =
-        if (not w#hasTorch or w#torchLit or w#torchClock < torchClickAt()) w
+        if (not hasLight(w) or w#torchLit or w#torchClock < torchClickAt()) w
         else { torchLit = true | w }
-
-    /// そのマスに（まだ拾っていない）懐中電灯が落ちているか。
-    pub def torchAt(cell: Grid.Cell, w: World): Bool =
-        not w#hasTorch and w#map#props |> List.exists(p ->
-            p#kind == "torch" and p#cell#x == cell#x and p#cell#y == cell#y)
 
     /// 出口の行き先へ移る。行き先の部屋が無ければ動かない（fail-open）。
     def enterRoom(exit: MapDoc.Exit, w: World): World =
@@ -502,7 +584,7 @@ mod World {
             case None       => w
             case Some(room) =>
                 { map = room, girl = exit#entry, prev = exit#entry, moveT = 1.0,
-                  walking = false, soul = soulOf(room, w#kind, w#keys),
+                  walking = false, soul = soulOf(room, w#kind, w#held),
                   dialog = UiDialog.closed(), spoken = 0 | w }
         }
 
@@ -523,7 +605,7 @@ mod World {
         let ticked = { elapsed = w#elapsed + dt,
                        wakeClock = if (waking) w#wakeClock + dt else w#wakeClock,
                        torchClock =
-                           if (w#hasTorch and not w#torchLit and not talking(w))
+                           if (hasLight(w) and not w#torchLit and not talking(w))
                                w#torchClock + dt
                            else w#torchClock | w };
         let moved = match ticked#phase {
@@ -629,17 +711,24 @@ mod World {
                 else inspect(w)
         }
 
-    /// 決定キーで「調べる」。目の前のマス → 足元 の順に鍵を探し、
-    /// 見つからなければ目の前の人魂に話しかける。
-    /// **落ちている物は踏んでも手に入らない** — 拾う動きを決定キーに寄せると、
+    /// 決定キーで「調べる」。目の前のマス → 足元 の順に、調べて取る物 → マスの仕掛け と探し、
+    /// どちらも無ければ目の前の人魂に話しかける。
+    /// **落ちている鍵は踏んでも手に入らない** — 拾う動きを決定キーに寄せると、
     /// 通りすがりに拾ってしまわず、見つけて取った手ごたえが残る。
     /// 足元も調べるのは、鍵のマスに立ってしまった人が詰まらないため。
+    /// 仕掛けの行があるマスでは人魂に話しかけない — 調べた先はその仕掛けだから
+    /// （もう起きた一度きりの行でも、黙って何も起きないのが正しい）。
     def inspect(w: World): World =
         let ahead = Grid.neighborOf(w#girl, w#facing);
-        match (keyOn(ahead, w), keyOn(w#girl, w)) {
-            case (Some(found), _) => take(found, w)
-            case (_, Some(found)) => take(found, w)
-            case _                => speakTo(ahead, w)
+        match (takableBy("inspect", ahead, w), takableBy("inspect", w#girl, w)) {
+            case (Some(found), _) => give(found, w)
+            case (_, Some(found)) => give(found, w)
+            case _                =>
+                match (readyTrigger("inspect", ahead, w), readyTrigger("inspect", w#girl, w)) {
+                    case (Some(t), _) => fire(t, w)
+                    case (_, Some(t)) => fire(t, w)
+                    case _            => speakTo(ahead, w)
+                }
         }
 
     /// 言葉を 1 つ送る。人魂の言葉を**はじめて**聞き終えて閉じた拍だけ、女の子が返す
@@ -681,7 +770,7 @@ mod World {
     pub def withRooms(rooms: List[MapDoc.Doc], w: World): World =
         let w1 = { rooms = rooms, map = Rooms.byIdOrFirst(rooms, w#map#id) | w };
         let stopped = { girl = w1#girl, prev = w1#girl, moveT = 1.0,
-                        soul = soulOf(w1#map, w1#kind, w1#keys) | w1 };
+                        soul = soulOf(w1#map, w1#kind, w1#held) | w1 };
         if (walkable(stopped#girl, stopped)) stopped else begin(stopped)
 
     pub def withGame(game: GameDoc.Doc, w: World): World = { game = game | w }

@@ -350,7 +350,12 @@ mod View {
     /// 知らない kind は何も出さない（fail-open）。
     def props(w: World.World): List[Render.PlacedItem] =
         w#map#props |> List.flatMap(p ->
-            match p#kind {
+            // 拾える物は、手に入れた拍に床から消える（消えたかどうかは World が持ち物から答える。
+            // 足止めが解けるのと同じ 1 つの答え = 見えないのに通れない、が起きない）。
+            // **消える判断は kind ごとの case に書かない** — take を宣言したどんな物でも
+            // 拾えば消えるので、絵の選び方だけを下の表に残す。
+            if (World.takenAway(p, w)) Nil
+            else match p#kind {
                 case "clock"       => clock(w, p#cell)
                 case "blackboard"  => hung(w, "blackboard", boardSize(), p#cell)
                 case "blackboard2" => hung(w, "blackboard2", boardSize(), p#cell)
@@ -386,17 +391,14 @@ mod View {
                 case "lamp"        => onBench(w, "lamp", lampSize(), p#cell)
                 case "burner"      => onBench(w, "burner", burnerSize(), p#cell)
                 case "rack"        => onBench(w, "rack", rackSize(), p#cell)
-                // 鍵は手に取ると消える（持っているかは World が持ち物から答える）。
                 // 絵は鍵の名前で引く — 姿が違えば、新しい鍵だと一目で分かる。
                 case "key"         =>
-                    if (World.hasKey(p#name, w)) Nil
-                    else List.append(standingProp(w, keyArt(w, p#name), keySize(), p#cell),
-                                     glint(w, w#theme#candle, p#cell))
+                    List.append(standingProp(w, keyArt(w, p#name), keySize(), p#cell),
+                                glint(w, w#theme#candle, p#cell))
                 case "bucket"      => onCabinet(w, "bucket", bucketSize(), p#cell)
                 case "torch"       =>
-                    if (w#hasTorch) Nil
-                    else List.append(standingProp(w, "torch", torchItemSize(), p#cell),
-                                     glint(w, w#theme#torch, p#cell))
+                    List.append(standingProp(w, "torch", torchItemSize(), p#cell),
+                                glint(w, w#theme#torch, p#cell))
                 case _             => Nil
             })
 
@@ -715,7 +717,7 @@ mod View {
                 case Dir4.Left  => "left"
                 case Dir4.Right => "right"
             };
-            let hand = if (w#hasTorch) "t" else "";
+            let hand = if (World.hasLight(w)) "t" else "";
             "${dir}${stepFrame(w)}${hand}"
         }
 

@@ -91,7 +91,7 @@ mod Bake {
             inRoomAt("classroom", { x = 16, y = 10 }, Dir4.Right, playing), "key");
         // 鍵を回す: 化学室の閉まった扉を、かぎを持って押した拍（自分で開けたことが伝わる）。
         let atDoor = inRoomAt("hall5", { x = 4, y = 3 }, Dir4.Up,
-            { keys = Set#{"chemKey"} | playing });
+            { held = Set#{"chemKey"} | playing });
         let unlock = shoot(cfg, fonts, texInfo, ctx,
             settle(World.stepOnce(Dir4.Up, atDoor)), "unlock");
         // 階段の前: 二階へ上がる階段を見上げる位置に立つ（鍵を持たないうちは人魂がふさぐ）。
@@ -161,7 +161,7 @@ mod Bake {
         match List.find(room -> not Option.isEmpty(room#soul), playing#rooms) {
             case None       => playing
             case Some(room) => {
-                let entered = { map = room, soul = World.soulOf(room, playing#kind, playing#keys) | playing };
+                let entered = { map = room, soul = World.soulOf(room, playing#kind, playing#held) | playing };
                 match room#soul {
                     case None    => entered
                     case Some(s) =>
@@ -195,7 +195,7 @@ mod Bake {
             case None       => playing
             case Some(room) =>
                 standAt(cell, facing,
-                    { map = room, soul = World.soulOf(room, playing#kind, playing#keys) | playing })
+                    { map = room, soul = World.soulOf(room, playing#kind, playing#held) | playing })
         }
 
     /// 掛け物がいちばん多い部屋へ移り、振り子時計の真下に立って見上げた状態。
