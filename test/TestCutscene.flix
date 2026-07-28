@@ -47,4 +47,68 @@ mod TestCutscene {
                         "wait" :: "walkTo" :: "say" :: "look" :: "jump" :: Nil),
             ((doc#start#x, doc#start#y), doc#facing,
              doc#cuts |> List.map(CutsceneDoc.kindOf)))
+
+    // ══════════════════════════════════════════════════════
+    // Cutscene(演じる規則。間取りは既定の 1 部屋)
+    //
+    //   ############
+    //   ############      o = 床がぬけた穴
+    //   #..........#      @ = 脚本の始まりのマス (2,2)
+    //   #.@...oo...#
+    //   #.....oo...#
+    //   ############
+    // ══════════════════════════════════════════════════════
+
+    /// 既定の間取りで演じる脚本の土台（マスと向きだけ試験ごとに差し替える）。
+    def scene(cuts: List[CutsceneDoc.Cut]): CutsceneDoc.Doc =
+        { start = { x = 2, y = 2 }, cuts = cuts | CutsceneDoc.defaults() }
+
+    @Test
+    def testCutsceneRunsToEnd(): Unit \ Assert =
+        // 歩く → 言う → 注視 → 追従へ戻す、を演じ切ると:
+        // 女の子は脚本の目的マスに立ち、言葉は閉じ、カメラは追従に戻っている。
+        // 期待のマスは脚本の WalkTo そのものから取る(数値を写経しない)。
+        let goal = { x = 5, y = 2 };
+        let doc = scene(
+               CutsceneDoc.Cut.WalkTo(goal)
+            :: CutsceneDoc.Cut.Say("……だれも いない" :: Nil)
+            :: CutsceneDoc.Cut.Look({ x = 8, y = 2 }, 0.3)
+            :: CutsceneDoc.Cut.LookBack(0.3)
+            :: Nil);
+        let ended = Cutscene.finalWorld(doc, TestWorlds.neutral());
+        Assert.assertEq(
+            expected = ((goal#x, goal#y), false, true),
+            ((ended#girl#x, ended#girl#y), World.talking(ended),
+             Option.isEmpty(ended#gaze)))
+
+    @Test
+    def testCutsceneSkipsUnreachableWalk(): Unit \ Assert =
+        // 板壁の中を目的地にした歩きは、凍らずにそのカットだけ飛び、次のカットへ進む
+        // (fail-open — 女の子は動かず、続く Face は演じられる)。
+        let doc = scene(
+               CutsceneDoc.Cut.WalkTo({ x = 0, y = 0 })
+            :: CutsceneDoc.Cut.Face(Dir4.Left)
+            :: Nil);
+        let ended = Cutscene.finalWorld(doc, TestWorlds.neutral());
+        Assert.assertEq(
+            expected = ((doc#start#x, doc#start#y), Dir4.Left),
+            ((ended#girl#x, ended#girl#y), ended#facing))
+
+    @Test
+    def testCutsceneMovesSoulAndFreezesDrift(): Unit \ Assert =
+        // 人魂は脚本の指したマスへ滑り、演じている間は気まぐれに漂わない —
+        // 長い待ちのあとも指した位置に必ず居る(凍結の規則)。
+        // 期待のマスは脚本の SoulTo そのものから取る。
+        let perch = { x = 5, y = 2 };
+        let room = { soul = Some({ cell = { x = 8, y = 2 }, lines = Nil,
+                                   reply = Nil, needs = "" }) | MapDoc.defaults() };
+        let w0 = World.withRooms(room :: Nil, TestWorlds.neutral());
+        let doc = scene(
+               CutsceneDoc.Cut.SoulTo(perch)
+            :: CutsceneDoc.Cut.Wait(6.0)
+            :: Nil);
+        let ended = Cutscene.finalWorld(doc, w0);
+        Assert.assertEq(
+            expected = Some((perch#x, perch#y)),
+            ended#soul |> Option.map(soul -> (soul#cell#x, soul#cell#y)))
 }
