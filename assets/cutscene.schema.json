@@ -1,0 +1,120 @@
+{
+ "//": "イベントシーン 1 本（*.cutscene.json）の形の宣言（sections 方言）。1 ファイル = 1 シーン。cuts は上から順に演じるカットの表 — 1 カットに書くのは 1 つの鍵だけ（wait=待つ秒 / walkTo=女の子が歩く先のマス / face=向きだけ変える / say=女の子の言葉 / soulSay=人魂の言葉 / soulTo=人魂が滑る先のマス / look+pan=カメラが注視するマスと滑りの秒 / lookBack+pan=主人公追従へ戻す / jump=別の部屋へ場面ごと移す）。2 つ以上書いたときは wait → walkTo → face → say → soulSay → soulTo → look → lookBack → jump の順で最初の鍵が勝つ。分岐・変数は書けない（表であってスクリプトではない）。経路・カメラの滑り・言葉の間はコード（Cutscene）側。壊れたカットは黙って飛ぶ（fail-open）。",
+ "version": 1,
+ "sections": {
+  "note": {
+   "kind": "field",
+   "type": "text",
+   "label": "メモ",
+   "order": 1,
+   "widget": "multiline"
+  },
+  "id": {
+   "kind": "field",
+   "type": "text",
+   "label": "シーンの名前（焼いた GIF のファイル名になる）",
+   "order": 2,
+   "required": true
+  },
+  "name": {
+   "kind": "field",
+   "type": "text",
+   "label": "人が読む呼び名",
+   "order": 3
+  },
+  "room": {
+   "kind": "field",
+   "type": "text",
+   "label": "始まりの部屋（*.map.json の id）",
+   "order": 4,
+   "required": true
+  },
+  "startX": {
+   "kind": "field",
+   "type": "int",
+   "label": "始まりの立ちマス x",
+   "order": 5,
+   "min": 0,
+   "required": true
+  },
+  "startY": {
+   "kind": "field",
+   "type": "int",
+   "label": "始まりの立ちマス y",
+   "order": 6,
+   "min": 0,
+   "required": true
+  },
+  "facing": {
+   "kind": "field",
+   "type": {
+    "enum": ["up", "down", "left", "right"]
+   },
+   "label": "始まりの向き",
+   "order": 7,
+   "required": true
+  },
+  "cuts": {
+   "kind": "list",
+   "label": "カット（上から順に演じる。1 カット = 1 つの鍵）",
+   "fields": {
+    "wait": {
+     "type": "float",
+     "label": "待つ（秒。炎や人魂の光は生きたまま時間だけ流れる）",
+     "order": 1
+    },
+    "walkTo": {
+     "type": "object",
+     "label": "女の子が歩く先のマス {x, y}（経路はコードが間取りから導く。着けないマスならこのカットは飛ぶ）",
+     "order": 2
+    },
+    "face": {
+     "type": {
+      "enum": ["up", "down", "left", "right"]
+     },
+     "label": "向きだけ変える（足は出さない）",
+     "order": 3
+    },
+    "say": {
+     "type": {
+      "list": "text"
+     },
+     "label": "女の子の言葉（1 つ = 1 回の送り）",
+     "order": 4
+    },
+    "soulSay": {
+     "type": {
+      "list": "text"
+     },
+     "label": "人魂の言葉（赤字・毛筆で出る）",
+     "order": 5
+    },
+    "soulTo": {
+     "type": "object",
+     "label": "人魂が滑る先のマス {x, y}（部屋に人魂が居なければ飛ぶ）",
+     "order": 6
+    },
+    "look": {
+     "type": "object",
+     "label": "カメラが注視するマス {x, y}",
+     "order": 7
+    },
+    "lookBack": {
+     "type": "bool",
+     "label": "カメラを主人公追従へ戻す",
+     "order": 8
+    },
+    "pan": {
+     "type": "float",
+     "label": "カメラの滑りにかける秒（look / lookBack に添える。0 なら即）",
+     "order": 9
+    },
+    "jump": {
+     "type": "object",
+     "label": "別の部屋へ場面ごと移す {room, x, y, facing}",
+     "order": 10
+    }
+   }
+  }
+ }
+}

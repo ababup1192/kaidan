@@ -1,0 +1,167 @@
+// CutsceneDoc — イベントシーン 1 本（*.cutscene.json）の宣言ドキュメント層。
+// **1 ファイル = 1 シーン**。始まりの部屋・立ち位置と、カット（何がどの順で起きるか）の列を持つ。
+// カットは分岐も変数も書けない逐次の表 — MapDoc.Trigger と同じ立場で、
+// 「表であってスクリプトではない」。歩きの経路・カメラの滑り・言葉の間の取り方は
+// コード（Cutscene）側の仕事。
+// 行き先は目的のマスで書く（歩数の写経をしない）— 間取りを編集しても脚本は書き直さない。
+// fail-open — 読めない・壊れているときは defaults() へ倒し、知らないカットは黙って飛ばす。
+mod CutsceneDoc {
+    use Util.Json.Json
+
+    /// カット 1 つ。上から順に 1 つずつ演じられ、終わったら次へ進む。
+    pub enum Cut {
+        /// その場で待つ（秒）。炎の揺らぎや人魂の光は生きたまま時間だけが流れる。
+        case Wait(Float64)
+        /// 女の子が目的のマスまで歩く（経路はコード側が間取りから導く）。
+        case WalkTo(Grid.Cell)
+        /// 女の子が向きだけ変える（足は出さない）。
+        case Face(Dir4.Dir4)
+        /// 女の子のひとりごと（1 要素 = 1 回の送り）。
+        case Say(List[String])
+        /// 人魂の言葉（View の規則で赤字・毛筆になる）。
+        case SoulSay(List[String])
+        /// 人魂が目的のマスまで滑る（部屋に人魂が居なければ何も起きない）。
+        case SoulTo(Grid.Cell)
+        /// カメラが目的のマスへ滑って注視する。pan = 滑りにかける秒（0 なら即）。
+        case Look(Grid.Cell, Float64)
+        /// カメラを主人公追従へ戻す。pan = 戻りの滑りにかける秒（0 なら即）。
+        case LookBack(Float64)
+        /// 別の部屋のマスへ場面ごと移す（room = 部屋の id）。
+        case Jump({ room = String, cell = Grid.Cell, facing = Dir4.Dir4 })
+    }
+
+    /// イベントシーン 1 本。id = 焼いた GIF の名前になる、name = 人が読む呼び名、
+    /// room = 始まりの部屋の id、start = 始まりの立ちマス、facing = 始まりの向き、
+    /// cuts = 演じる順のカットの列。
+    pub type alias Doc = {
+        version = Int32,
+        id = String,
+        name = String,
+        room = String,
+        start = Grid.Cell,
+        facing = Dir4.Dir4,
+        cuts = List[Cut]
+    }
+
+    /// 読むシーンのファイル一覧（Rooms.paths と同じ流儀。シーンを足したらここに 1 行足す）。
+    pub def paths(): List[String] =
+        "assets/prologue.cutscene.json"
+            :: Nil
+
+    /// コード側の既定値。カットの無い空のシーン（読めなくても bake は止まらない）。
+    pub def defaults(): Doc =
+        { version = 1,
+          id = "cutscene",
+          name = "イベントシーン",
+          room = "hall1",
+          start = { x = 2, y = 3 },
+          facing = Dir4.Down,
+          cuts = Nil }
+
+    /// カットの種類の名前（JSON の鍵と同じ綴り）。Cut はマスを抱くので Eq を導出できない —
+    /// テストとログが「どの種類がどの順で並んだか」を見る唯一の入口。
+    pub def kindOf(cut: Cut): String =
+        match cut {
+            case Cut.Wait(_)     => "wait"
+            case Cut.WalkTo(_)   => "walkTo"
+            case Cut.Face(_)     => "face"
+            case Cut.Say(_)      => "say"
+            case Cut.SoulSay(_)  => "soulSay"
+            case Cut.SoulTo(_)   => "soulTo"
+            case Cut.Look(_, _)  => "look"
+            case Cut.LookBack(_) => "lookBack"
+            case Cut.Jump(_)     => "jump"
+        }
+
+    // ── JSON からの読み込み ──
+
+    /// テキストから Doc へ（fail-open）。JSON でない・形が違うフィールドは既定へ倒す。
+    pub def fromJson(text: String): Option[Doc] =
+        JsonCompat.parse(String.trim(text))
+            |> Option.flatMap(JsonCodec.expectObject)
+            |> Option.map(fromRoot)
+
+    def fromRoot(root: Map[String, Json]): Doc =
+        let d = defaults();
+        { version = JsonCodec.intOr("version", d#version, root),
+          id = JsonCodec.stringOr("id", d#id, root),
+          name = JsonCodec.stringOr("name", d#name, root),
+          room = JsonCodec.stringOr("room", d#room, root),
+          start = { x = JsonCodec.intOr("startX", d#start#x, root),
+                    y = JsonCodec.intOr("startY", d#start#y, root) },
+          facing = dirOr("facing", d#facing, root),
+          cuts = Map.get("cuts", root)
+              |> Option.flatMap(JsonCodec.decodeList(cutFromJson))
+              |> Option.map(List.filterMap(x -> x))
+              |> Option.getWithDefault(d#cuts) }
+
+    /// カット 1 つの読み取り。JSON は Map になった時点で書き順が失われるので、
+    /// **固定の優先順**（wait → walkTo → face → say → soulSay → soulTo → look →
+    /// lookBack → jump）で最初に見つかった鍵の種類になる。
+    /// 常に Some を返し、読めないカットは Some(None) — decodeList は 1 要素の失敗で
+    /// 列ごと倒れるので、**壊れた 1 カットだけを飛ばして残りは演じる**ためにこの形にする。
+    def cutFromJson(json: Json): Option[Option[Cut]] =
+        Some(JsonCodec.expectObject(json) |> Option.flatMap(obj ->
+            if (Map.memberOf("wait", obj))
+                Some(Cut.Wait(JsonCodec.floatOr("wait", 0.0, obj)))
+            else if (Map.memberOf("walkTo", obj))
+                cellIn("walkTo", obj) |> Option.map(Cut.WalkTo)
+            else if (Map.memberOf("face", obj))
+                Some(Cut.Face(dirOr("face", Dir4.Down, obj)))
+            else if (Map.memberOf("say", obj))
+                Some(Cut.Say(linesIn("say", obj)))
+            else if (Map.memberOf("soulSay", obj))
+                Some(Cut.SoulSay(linesIn("soulSay", obj)))
+            else if (Map.memberOf("soulTo", obj))
+                cellIn("soulTo", obj) |> Option.map(Cut.SoulTo)
+            else if (Map.memberOf("look", obj))
+                cellIn("look", obj)
+                    |> Option.map(cell -> Cut.Look(cell, JsonCodec.floatOr("pan", 0.0, obj)))
+            else if (Map.memberOf("lookBack", obj))
+                Some(Cut.LookBack(JsonCodec.floatOr("pan", 0.0, obj)))
+            else if (Map.memberOf("jump", obj))
+                jumpIn(obj)
+            else
+                None))
+
+    /// 鍵の中のマス（{"x": .., "y": ..}）。形が違えば None（そのカットごと飛ぶ —
+    /// 座標の無い行き先を 0,0 に倒すと、意図しない場所へ歩き出して脚本の誤りが隠れる）。
+    def cellIn(key: String, obj: Map[String, Json]): Option[Grid.Cell] =
+        Map.get(key, obj)
+            |> Option.flatMap(JsonCodec.expectObject)
+            |> Option.map(cell -> { x = JsonCodec.intOr("x", 0, cell),
+                                    y = JsonCodec.intOr("y", 0, cell) })
+
+    /// 鍵の中の言葉の列。形が違えば空（言葉の無い Say は演じる側が即座に済ませる）。
+    def linesIn(key: String, obj: Map[String, Json]): List[String] =
+        Map.get(key, obj)
+            |> Option.flatMap(JsonCodec.decodeList(JsonCodec.expectString))
+            |> Option.getWithDefault(Nil)
+
+    /// jump の中身（{"room": .., "x": .., "y": .., "facing": ..}）。
+    def jumpIn(obj: Map[String, Json]): Option[Cut] =
+        Map.get("jump", obj)
+            |> Option.flatMap(JsonCodec.expectObject)
+            |> Option.map(j -> Cut.Jump(
+                { room = JsonCodec.stringOr("room", "", j),
+                  cell = { x = JsonCodec.intOr("x", 0, j), y = JsonCodec.intOr("y", 0, j) },
+                  facing = dirOr("facing", Dir4.Down, j) }))
+
+    /// 向きの読み取り。知らない綴りは既定へ倒す（打ち間違えても遊びは止まらない）。
+    def dirOr(key: String, fallback: Dir4.Dir4, obj: Map[String, Json]): Dir4.Dir4 =
+        match JsonCodec.stringOr(key, "", obj) {
+            case "up"    => Dir4.Up
+            case "down"  => Dir4.Down
+            case "left"  => Dir4.Left
+            case "right" => Dir4.Right
+            case _       => fallback
+        }
+
+    /// path の Doc を読む。読めない・壊れているときは defaults（fail-open）。
+    pub def load(p: String): Doc \ Fs.FileRead =
+        let readResult = run { Fs.ReadFile.read(p) } with Fs.ReadFile.runWithFileRead;
+        readResult
+            |> Result.toOption
+            |> Option.flatMap(fromJson)
+            |> Option.getWithDefault(defaults())
+}
