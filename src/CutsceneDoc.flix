@@ -7,7 +7,8 @@
 // bake（make cutscene）と実機（Director）の両方が、この同じ脚本を演じる —
 // GIF で目視した動きがそのままゲームに出る。保存即反映は両輪:
 // 実機は watchFile（World.withScenes）、bake は make cutscene-watch（保存 → 焼き直し → GIF 目視）。
-// fail-open — 読めない・壊れているときは defaults() へ倒し、知らないカットは黙って飛ばす。
+// fail-open — 読めない・壊れているときは defaults() へ倒し、知らないカットは Broken の印にして
+// 列に残す（演じる側が飛ばし、番号と理由を報せる — 無音の fail-open にしない）。
 mod CutsceneDoc {
     use Util.Json.Json
 
