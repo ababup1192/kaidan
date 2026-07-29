@@ -18,18 +18,20 @@ mod TestCutscene {
 
     @Test
     def testCutsceneOverridesOneField(): Unit \ Assert =
-        // 1 フィールドだけ書いた JSON はそこだけ効き、残りは既定のまま。
-        let doc = CutsceneDoc.fromJson("{\"version\":1, \"room\": \"musicroom\"}")
+        // 書いたフィールド(room / held)だけ効き、残りは既定のまま。
+        // held を書かなければ手ぶら(空)に倒れる。
+        let doc = CutsceneDoc.fromJson(
+                "{\"version\":1, \"room\": \"musicroom\", \"held\": [\"torch\"]}")
             |> Option.getWithDefault(CutsceneDoc.defaults());
         Assert.assertEq(
-            expected = ("musicroom", CutsceneDoc.defaults()#id),
-            (doc#room, doc#id))
+            expected = ("musicroom", "torch" :: Nil, CutsceneDoc.defaults()#id, Nil),
+            (doc#room, doc#held, doc#id, CutsceneDoc.defaults()#held))
 
     @Test
     def testCutsceneCutsFollowJson(): Unit \ Assert =
         // カットの種類と数は JSON に追随する。知らないカット・形の違うカットは
-        // **その 1 つだけ**黙って飛び、残りは演じられる(fail-open)。
-        // 知らない向きの綴りは down に倒れる。
+        // **列から抜けずに Broken の印になる**(通し番号が JSON とずれない —
+        // 演じる側が番号つきで報せて飛ばす)。知らない向きの綴りは down に倒れる。
         let text = "{\"version\":1, \"startX\":9, \"startY\":8, \"facing\":\"ななめ\","
             + " \"cuts\":["
             + "  {\"wait\": 0.5},"
@@ -44,7 +46,8 @@ mod TestCutscene {
             |> Option.getWithDefault(CutsceneDoc.defaults());
         Assert.assertEq(
             expected = ((9, 8), Dir4.Down,
-                        "wait" :: "walkTo" :: "say" :: "look" :: "jump" :: Nil),
+                        "wait" :: "walkTo" :: "broken" :: "broken"
+                            :: "say" :: "look" :: "jump" :: Nil),
             ((doc#start#x, doc#start#y), doc#facing,
              doc#cuts |> List.map(CutsceneDoc.kindOf)))
 

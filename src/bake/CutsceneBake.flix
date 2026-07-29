@@ -7,8 +7,11 @@
 // 既定フォント（毛筆）で焼かれて実機と食い違う。ここで renderToImageFonts を通して自作する。
 mod CutsceneBake {
     import java.io.File
+    import java.lang.System
 
-    /// assets/ のイベントシーンを全部 debug/cutscene/ に焼く。
+    /// assets/ のイベントシーンを debug/cutscene/ に焼く。
+    /// 環境変数 CUTSCENE_FILE にパスが入っていればその 1 本だけ
+    /// （make cutscene FILE=assets/x.cutscene.json — 触った脚本ぶんの待ちで済む）。
     pub def all(): Unit \ IO =
         discard (new File("debug/cutscene")).mkdirs();
         let atlas = HeadlessFont.buildUiAtlas(Bake.ttf(), Bake.ttf());
@@ -20,12 +23,37 @@ mod CutsceneBake {
                     | Bake.cfgOf("debug/cutscene", atlas, w0#theme#dark) };
         let texInfo = Bakery.imageTextureInfo(images);
         let ctx = App.viewCtxOfFonts(atlas, Bake.fontsOf(atlas, girlEntry#atlas), Bake.design());
-        CutsceneDoc.paths() |> List.forEach(path -> {
-            let doc = run { CutsceneDoc.load(path) } with Fs.FileRead.runWithIO;
-            let frames = Cutscene.frames(doc, w0);
-            bakeGifFonts(cfg, fonts, texInfo, ctx, frames, doc#id);
-            println("baked: ${cfg#outDir}/${doc#id}.gif (${List.length(frames)} frames)")
+        chosenPaths() |> List.forEach(path -> {
+            let (doc, warnings) = readScript(path);
+            let played = Cutscene.perform(doc, w0);
+            bakeGifFonts(cfg, fonts, texInfo, ctx, played#frames, doc#id);
+            println("baked: ${cfg#outDir}/${doc#id}.gif (${List.length(played#frames)} frames)");
+            // 脚本の誤りは止めずに焼き切り、ここでまとめて報せる（無音の fail-open にしない）。
+            List.append(warnings, played#notes)
+                |> List.forEach(note -> println("  ${path}: ${note}"))
         })
+
+    /// 焼く脚本の一覧。CUTSCENE_FILE が指すパスが一覧に有ればその 1 本、無ければ全部。
+    def chosenPaths(): List[String] \ IO =
+        let chosen = System.getenv("CUTSCENE_FILE");
+        if (Object.isNull(chosen) or chosen == "") CutsceneDoc.paths()
+        else if (List.memberOf(chosen, CutsceneDoc.paths())) chosen :: Nil
+        else {
+            println("CUTSCENE_FILE=${chosen} は CutsceneDoc.paths() に無いので全部焼く");
+            CutsceneDoc.paths()
+        }
+
+    /// 脚本を読み、JSON ごと読めないときはその報せを添えて既定へ倒す
+    /// （読めないカット 1 つぶんの報せは Cut.Broken を演じる側が出す）。
+    def readScript(path: String): (CutsceneDoc.Doc, List[String]) \ IO =
+        let readResult = run { Fs.ReadFile.read(path) } with Fs.ReadFile.runWithFileRead
+            with Fs.FileRead.runWithIO;
+        let text = readResult |> Result.toOption |> Option.getWithDefault("");
+        match CutsceneDoc.fromJson(text) {
+            case None      => (CutsceneDoc.defaults(),
+                               "JSON が読めないので既定(空のシーン)へ倒した" :: Nil)
+            case Some(doc) => (doc, Nil)
+        }
 
     /// コマ列を 1 コマおきに間引き（30fps → GIF の 15fps）、複数フォントで描いて
     /// GIF ＋ コマ別 PNG に焼く。Bakery.bakeGif の fonts 対応版（配管は同じ形）。

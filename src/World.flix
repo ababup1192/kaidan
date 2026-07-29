@@ -341,6 +341,10 @@ mod World {
     /// 女の子の声の印。UiDialog.Line#speaker に入れて、View がこれで字を選ぶ。
     pub def girlVoice(): String = "girl"
 
+    /// 人魂の声の印（地の文と同じ扱い = 血の赤・毛筆で出る）。
+    /// 空文字が規約であることをここに閉じ込める — 呼ぶ側に "" を書かせない。
+    pub def soulVoice(): String = ""
+
     /// いま出ている言葉が女の子の物か（人魂の声なら false）。
     pub def girlTalking(w: World): Bool =
         UiDialog.currentLine(w#dialog)
@@ -772,7 +776,7 @@ mod World {
                     let index = Int32.modulo(w#spoken, List.length(declared#lines));
                     let line = List.nth(index, declared#lines) |> Option.getWithDefault("");
                     { dialog = UiDialog.openWith(
-                          { speaker = "", body = RichText.plain(line) :: Nil } :: Nil),
+                          { speaker = soulVoice(), body = RichText.plain(line) :: Nil } :: Nil),
                       spoken = w#spoken + 1 | w }
                 }
             case _ => w

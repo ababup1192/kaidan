@@ -1,5 +1,5 @@
 {
- "//": "イベントシーン 1 本（*.cutscene.json）の形の宣言（sections 方言）。1 ファイル = 1 シーン。cuts は上から順に演じるカットの表 — 1 カットに書くのは 1 つの鍵だけ（wait=待つ秒 / walkTo=女の子が歩く先のマス / face=向きだけ変える / say=女の子の言葉 / soulSay=人魂の言葉 / soulTo=人魂が滑る先のマス / look+pan=カメラが注視するマスと滑りの秒 / lookBack+pan=主人公追従へ戻す / jump=別の部屋へ場面ごと移す）。2 つ以上書いたときは wait → walkTo → face → say → soulSay → soulTo → look → lookBack → jump の順で最初の鍵が勝つ。分岐・変数は書けない（表であってスクリプトではない）。経路・カメラの滑り・言葉の間はコード（Cutscene）側。壊れたカットは黙って飛ぶ（fail-open）。",
+ "//": "イベントシーン 1 本（*.cutscene.json）の形の宣言（sections 方言）。1 ファイル = 1 シーン。cuts は上から順に演じるカットの表 — 1 カットに書くのは 1 つの鍵だけ（wait=待つ秒 / walkTo=女の子が歩く先のマス / face=向きだけ変える / say=女の子の言葉 / soulSay=人魂の言葉 / soulTo=人魂が滑る先のマス / look+pan=カメラが注視するマスと滑りの秒 / lookBack+pan=主人公追従へ戻す / jump=別の部屋へ場面ごと移す）。2 つ以上書いたときは wait → walkTo → face → say → soulSay → soulTo → look → lookBack → jump の順で最初の鍵が勝つ。分岐・変数は書けない（表であってスクリプトではない）。経路・カメラの滑り・言葉の間はコード（Cutscene）側。壊れたカットは飛ばして続け、番号と理由を報せる（fail-open だが無音ではない）。",
  "version": 1,
  "sections": {
   "note": {
@@ -53,6 +53,14 @@
    "label": "始まりの向き",
    "order": 7,
    "required": true
+  },
+  "held": {
+   "kind": "field",
+   "type": {
+    "list": "text"
+   },
+   "label": "始めから持っている物の名前（torch を書けば明かりが点いた後半の場面から始められる。needs 持ちの人魂もこの持ち物で退く）",
+   "order": 8
   },
   "cuts": {
    "kind": "list",

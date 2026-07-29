@@ -1,6 +1,6 @@
 {
  "version": 1,
- "note": "イベントシーンの見本。西のろうかで目を覚ました女の子が、あたりを見回してから懐中電灯に気づくまで。カットは上から順に演じられる — 1 カット = 1 つの鍵（wait / walkTo / face / say / soulSay / soulTo / look+pan / lookBack+pan / jump）。行き先はマスで書く（歩数は書かない）。壊れたカットは黙って飛ぶ（fail-open）。",
+ "note": "イベントシーンの見本。西のろうかで目を覚ました女の子が、あたりを見回してから懐中電灯に気づくまで。カットは上から順に演じられる — 1 カット = 1 つの鍵（wait / walkTo / face / say / soulSay / soulTo / look+pan / lookBack+pan / jump）。行き先はマスで書く（歩数は書かない）。壊れたカット・着けない目的地は飛ばして続け、番号と理由が make cutscene の出力に出る（fail-open だが無音ではない）。torch などを持った場面から始めるなら held に持ち物の名前を書く。",
  "id": "prologue",
  "name": "めざめ",
  "room": "hall1",

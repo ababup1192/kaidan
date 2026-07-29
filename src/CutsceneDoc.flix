@@ -30,11 +30,16 @@ mod CutsceneDoc {
         case LookBack(Float64)
         /// 別の部屋のマスへ場面ごと移す（room = 部屋の id）。
         case Jump({ room = String, cell = Grid.Cell, facing = Dir4.Dir4 })
+        /// 読めなかったカット（知らない鍵・形違い）。**列から抜かずにここへ倒す** —
+        /// 抜くとカットの通し番号が JSON とずれ、報せの「カット3」が別の行を指してしまう。
+        /// 演じる側（Cutscene）は理由を報せて飛ばす。
+        case Broken
     }
 
     /// イベントシーン 1 本。id = 焼いた GIF の名前になる、name = 人が読む呼び名、
     /// room = 始まりの部屋の id、start = 始まりの立ちマス、facing = 始まりの向き、
-    /// cuts = 演じる順のカットの列。
+    /// held = 始めから持っている物の名前（"torch" を書けば明かりが点いた後半の場面から
+    /// 始められる。needs 持ちの人魂もこの持ち物で退く）、cuts = 演じる順のカットの列。
     pub type alias Doc = {
         version = Int32,
         id = String,
@@ -42,6 +47,7 @@ mod CutsceneDoc {
         room = String,
         start = Grid.Cell,
         facing = Dir4.Dir4,
+        held = List[String],
         cuts = List[Cut]
     }
 
@@ -58,6 +64,7 @@ mod CutsceneDoc {
           room = "hall1",
           start = { x = 2, y = 3 },
           facing = Dir4.Down,
+          held = Nil,
           cuts = Nil }
 
     /// カットの種類の名前（JSON の鍵と同じ綴り）。Cut はマスを抱くので Eq を導出できない —
@@ -73,6 +80,7 @@ mod CutsceneDoc {
             case Cut.Look(_, _)  => "look"
             case Cut.LookBack(_) => "lookBack"
             case Cut.Jump(_)     => "jump"
+            case Cut.Broken      => "broken"
         }
 
     // ── JSON からの読み込み ──
@@ -92,17 +100,19 @@ mod CutsceneDoc {
           start = { x = JsonCodec.intOr("startX", d#start#x, root),
                     y = JsonCodec.intOr("startY", d#start#y, root) },
           facing = dirOr("facing", d#facing, root),
+          held = Map.get("held", root)
+              |> Option.flatMap(JsonCodec.decodeList(JsonCodec.expectString))
+              |> Option.getWithDefault(d#held),
           cuts = Map.get("cuts", root)
               |> Option.flatMap(JsonCodec.decodeList(cutFromJson))
-              |> Option.map(List.filterMap(x -> x))
               |> Option.getWithDefault(d#cuts) }
 
     /// カット 1 つの読み取り。JSON は Map になった時点で書き順が失われるので、
     /// **固定の優先順**（wait → walkTo → face → say → soulSay → soulTo → look →
     /// lookBack → jump）で最初に見つかった鍵の種類になる。
-    /// 常に Some を返し、読めないカットは Some(None) — decodeList は 1 要素の失敗で
-    /// 列ごと倒れるので、**壊れた 1 カットだけを飛ばして残りは演じる**ためにこの形にする。
-    def cutFromJson(json: Json): Option[Option[Cut]] =
+    /// 常に Some を返し、読めないカットは Some(Broken) — decodeList は 1 要素の失敗で
+    /// 列ごと倒れるので、**壊れた 1 カットは印に変えて残りは演じる**ためにこの形にする。
+    def cutFromJson(json: Json): Option[Cut] =
         Some(JsonCodec.expectObject(json) |> Option.flatMap(obj ->
             if (Map.memberOf("wait", obj))
                 Some(Cut.Wait(JsonCodec.floatOr("wait", 0.0, obj)))
@@ -124,7 +134,8 @@ mod CutsceneDoc {
             else if (Map.memberOf("jump", obj))
                 jumpIn(obj)
             else
-                None))
+                None)
+            |> Option.getWithDefault(Cut.Broken))
 
     /// 鍵の中のマス（{"x": .., "y": ..}）。形が違えば None（そのカットごと飛ぶ —
     /// 座標の無い行き先を 0,0 に倒すと、意図しない場所へ歩き出して脚本の誤りが隠れる）。

@@ -109,13 +109,18 @@ atelier-preview:
 	JAVA_TOOL_OPTIONS="-Djava.awt.headless=true" $(FLIX) run --entrypoint Bake.atelier
 
 # イベントシーン(assets/*.cutscene.json)を debug/cutscene/ に GIF＋コマ別 PNG で焼く
-# (golden の外。脚本を保存 → 焼く → 目視、の編集ループ用)
+# (golden の外。脚本を保存 → 焼く → 目視、の編集ループ用)。
+# 1 本だけ焼くなら: make cutscene FILE=assets/prologue.cutscene.json
 cutscene:
-	JAVA_TOOL_OPTIONS="-Djava.awt.headless=true" $(FLIX) run --entrypoint CutsceneBake.all
+	JAVA_TOOL_OPTIONS="-Djava.awt.headless=true" CUTSCENE_FILE="$(FILE)" \
+	  $(FLIX) run --entrypoint CutsceneBake.all
 
-# 脚本の保存を見張って焼き直す(2 秒ごとのポーリング。Ctrl-C で止める)
+# 脚本の保存を見張り、変わったファイルだけ焼き直す(2 秒ごとのポーリング。Ctrl-C で止める)。
+# 検知は 2 秒だが、焼き直し 1 回はコンパイル込みで分の単位 — 待ちが要る。
 cutscene-watch:
-	@last=""; while true; do \
-	  s=$$(cksum assets/*.cutscene.json 2>/dev/null | cksum); \
-	  if [ "$$s" != "$$last" ]; then last=$$s; $(MAKE) cutscene; fi; \
-	  sleep 2; done
+	@mkdir -p debug/cutscene/.stamp; while true; do \
+	  for f in assets/*.cutscene.json; do \
+	    b=$$(basename $$f); st="debug/cutscene/.stamp/$$b.sum"; s=$$(cksum "$$f"); \
+	    if [ "$$s" != "$$(cat $$st 2>/dev/null)" ]; then \
+	      echo "$$s" > "$$st"; $(MAKE) cutscene FILE="$$f"; fi; \
+	  done; sleep 2; done

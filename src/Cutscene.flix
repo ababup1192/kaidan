@@ -3,7 +3,8 @@
 // 言葉が閉じた・秒が経った）を見て次のカットへ進む — フレーム数を先に数えない。
 // だから壁で立ち止まっても、渡り切りの拍が半端でも、脚本と画がずれない。
 // 歩きの経路は間取りから導き（GridSearch の距離場を下る）、着けない目的地の
-// カットは黙って飛ぶ（fail-open — 誤りは焼いた GIF に立ち止まりとして見える）。
+// カットは飛ばして続ける（fail-open）— ただし黙らず、番号と理由を報せに残す
+//（perform が返し、CutsceneBake が焼いたあとにまとめて出す）。
 // 演じている間、人魂の気まぐれな漂いは凍らせる（脚本で指した位置に必ず居るため）。
 // 途中で開いた脚本外の言葉（拾い物・仕掛け）は、出し切った拍に送って歩きを続ける。
 mod Cutscene {
@@ -27,8 +28,11 @@ mod Cutscene {
     pub type alias Pan = { origin = Vec2.Vec2, goal = Vec2.Vec2,
                            spent = Float64, total = Float64, back = Bool }
 
-    /// シーンの進行状態。cuts = 残りのカット（先頭が演じている最中の 1 つ）。
-    pub type alias State = { cuts = List[CutsceneDoc.Cut], progress = Progress }
+    /// シーンの進行状態。cuts = 残りのカット（先頭が演じている最中の 1 つ）、
+    /// at = いま何番目のカットか（1 始まり。脚本の JSON と同じ数え方）、
+    /// notes = 演じながら残した報せ（飛ばしたカットとその理由。焼き係が最後にまとめて出す）。
+    pub type alias State = { cuts = List[CutsceneDoc.Cut], progress = Progress,
+                             at = Int32, notes = List[String] }
 
     /// 演じる 1 コマの秒（30fps。GIF は 1 コマおきに間引いて 15fps になる）。
     pub def dt(): Float64 = 1.0 / 30.0
@@ -49,20 +53,25 @@ mod Cutscene {
     /// 脚本の始まりの状態に置く。部屋・立ちマス・向きを合わせ、**目覚めの振り付けを
     /// 済ませた歩ける状態**（risen / openingSaid）で始める — ここを落とすと beginStep が
     /// 全ての歩きを無視し、数秒後にひとりごとが勝手に開いて脚本が凍る。
+    /// 脚本が held を書いていれば持ち物に足して始める（懐中電灯を点けた後半の場面も
+    /// 焼ける）— 明かりは持っていれば点いた状態から、人魂も持ち物込みで起こし直す。
     /// 立ちマスが板壁なら動かさない（fail-open — 誤りは画に見える）。
     pub def stage(doc: CutsceneDoc.Doc, w0: World.World): (State, World.World) =
         let room = Rooms.byIdOrFirst(w0#rooms, doc#room);
+        let held = doc#held |> List.foldLeft((acc, name) -> Set.insert(name, acc), w0#held);
         let placed = { map = room,
                        phase = World.Phase.Play,
                        risen = true, openingSaid = true, wakeClock = 0.0,
                        walking = false, moveT = 1.0, facing = doc#facing,
-                       soul = World.soulOf(room, w0#kind, w0#held),
+                       held = held,
+                       torchLit = Set.memberOf(World.lightItem(), held),
+                       soul = World.soulOf(room, w0#kind, held),
                        dialog = UiDialog.closed(), spoken = 0,
                        gaze = None | w0 };
         let stood = if (World.walkable(doc#start, placed))
                         { girl = doc#start, prev = doc#start | placed }
                     else placed;
-        ({ cuts = doc#cuts, progress = Progress.Fresh }, stood)
+        ({ cuts = doc#cuts, progress = Progress.Fresh, at = 1, notes = Nil }, stood)
 
     // ── 1 コマ進める ──
 
@@ -77,20 +86,30 @@ mod Cutscene {
                 case CutsceneDoc.Cut.Wait(sec)       => tickWait(dtv, sec, rest, s, w)
                 case CutsceneDoc.Cut.WalkTo(target)  => tickWalk(dtv, target, rest, s, w)
                 case CutsceneDoc.Cut.Face(d)         =>
-                    (next(rest), World.step(None, dtv, { facing = d | w }))
+                    (next(rest, s), World.step(None, dtv, { facing = d | w }))
                 case CutsceneDoc.Cut.Say(lines)      =>
                     tickSay(dtv, World.girlVoice(), lines, rest, s, w)
-                case CutsceneDoc.Cut.SoulSay(lines)  => tickSay(dtv, "", lines, rest, s, w)
+                case CutsceneDoc.Cut.SoulSay(lines)  =>
+                    tickSay(dtv, World.soulVoice(), lines, rest, s, w)
                 case CutsceneDoc.Cut.SoulTo(target)  => tickSoul(dtv, target, rest, s, w)
                 case CutsceneDoc.Cut.Look(cell, pan) => tickLook(dtv, cell, pan, rest, s, w)
                 case CutsceneDoc.Cut.LookBack(pan)   => tickLookBack(dtv, pan, rest, s, w)
-                case CutsceneDoc.Cut.Jump(to)        => tickJump(dtv, to, rest, w)
+                case CutsceneDoc.Cut.Jump(to)        => tickJump(dtv, to, rest, s, w)
+                case CutsceneDoc.Cut.Broken          =>
+                    (skip("読めないカット(知らない鍵か、形が違う)", rest, s),
+                     World.step(None, dtv, w))
             }
         }
 
-    /// 次のカットへ（仕度からやり直す）。
-    def next(rest: List[CutsceneDoc.Cut]): State =
-        { cuts = rest, progress = Progress.Fresh }
+    /// 次のカットへ（仕度からやり直し、通し番号を進める）。
+    def next(rest: List[CutsceneDoc.Cut], s: State): State =
+        { cuts = rest, progress = Progress.Fresh, at = s#at + 1 | s }
+
+    /// このカットを飛ばして次へ。理由を報せに残す — fail-open（止まらない）は守ったまま、
+    /// どのカットが・なぜ飛んだかを焼き係が最後に言えるようにする。
+    def skip(reason: String, rest: List[CutsceneDoc.Cut], s: State): State =
+        let told = "カット${s#at} を飛ばした: ${reason}";
+        { notes = told :: s#notes | next(rest, s) }
 
     /// このカットを続ける。
     def stay(p: Progress, s: State): State =
@@ -107,7 +126,7 @@ mod Cutscene {
             case _                   => sec
         };
         let stepped = World.step(None, dtv, w);
-        if (remaining - dtv <= 0.0) (next(rest), stepped)
+        if (remaining - dtv <= 0.0) (next(rest, s), stepped)
         else (stay(Progress.Waiting(remaining - dtv), s), stepped)
 
     // ── 歩く ──
@@ -128,11 +147,14 @@ mod Cutscene {
         else if (World.moving(w))
             (stay(s#progress, s), World.step(None, dtv, w))
         else if (MapDoc.sameCell(w#girl, target))
-            (next(rest), World.step(None, dtv, w))
+            (next(rest, s), World.step(None, dtv, w))
         else
             match walkDir(target, w) {
                 case Some(d) => (stay(s#progress, s), World.step(Some(d), dtv, w))
-                case None    => (next(rest), World.step(None, dtv, w))
+                case None    =>
+                    (skip("(${target#x},${target#y}) へ歩いて着けない(壁の中か、道が無い)",
+                          rest, s),
+                     World.step(None, dtv, w))
             }
 
     /// いま踏み出すべき向き。目的地から歩けるマスだけを流した距離場で、
@@ -164,7 +186,7 @@ mod Cutscene {
         match s#progress {
             case Progress.Fresh =>
                 if (List.isEmpty(lines))
-                    (next(rest), World.step(None, dtv, w))
+                    (next(rest, s), World.step(None, dtv, w))
                 else {
                     let opened = { dialog = UiDialog.openWith(lines |> List.map(line ->
                         { speaker = speaker, body = RichText.plain(line) :: Nil })) | w };
@@ -172,7 +194,7 @@ mod Cutscene {
                 }
             case _ =>
                 if (not World.talking(w))
-                    (next(rest), World.step(None, dtv, w))
+                    (next(rest, s), World.step(None, dtv, w))
                 else {
                     let stepped = World.step(None, dtv, w);
                     if (not UiDialog.lineDone(stepped#dialog))
@@ -204,18 +226,22 @@ mod Cutscene {
     def tickSoul(dtv: Float64, target: Grid.Cell, rest: List[CutsceneDoc.Cut],
                  s: State, w: World.World): (State, World.World) =
         match w#soul {
-            case None => (next(rest), World.step(None, dtv, w))
+            case None =>
+                (skip("この部屋に人魂が居ない", rest, s), World.step(None, dtv, w))
             case Some(soul) =>
                 if (soul#moveT < 1.0)
                     (stay(s#progress, s), slideSoul(dtv, soul, w))
                 else if (MapDoc.sameCell(soul#cell, target))
-                    (next(rest), World.step(None, dtv, w))
+                    (next(rest, s), World.step(None, dtv, w))
                 else
                     match soulDir(soul#cell, target, w) {
                         case Some(cell) =>
                             let sliding = { cell = cell, prev = soul#cell, moveT = 0.0 | soul };
                             (stay(s#progress, s), slideSoul(dtv, sliding, w))
-                        case None => (next(rest), World.step(None, dtv, w))
+                        case None =>
+                            (skip("人魂が (${target#x},${target#y}) へ滑って行けない",
+                                  rest, s),
+                             World.step(None, dtv, w))
                     }
         }
 
@@ -255,12 +281,12 @@ mod Cutscene {
             case Progress.Fresh =>
                 let goal = boardCenterOf(cell);
                 if (pan <= 0.0)
-                    (next(rest), World.step(None, dtv, { gaze = Some(goal) | w }))
+                    (next(rest, s), World.step(None, dtv, { gaze = Some(goal) | w }))
                 else
                     tickPan(dtv, { origin = focusOf(w), goal = goal,
                                    spent = 0.0, total = pan, back = false }, rest, s, w)
             case Progress.Panning(p) => tickPan(dtv, p, rest, s, w)
-            case _                   => (next(rest), World.step(None, dtv, w))
+            case _                   => (next(rest, s), World.step(None, dtv, w))
         }
 
     /// 注視を主人公追従へ戻す。滑り終えた拍に gaze を外す（以後はカメラが主人公を追う）。
@@ -269,16 +295,16 @@ mod Cutscene {
         match s#progress {
             case Progress.Fresh =>
                 match w#gaze {
-                    case None => (next(rest), World.step(None, dtv, w))
+                    case None => (next(rest, s), World.step(None, dtv, w))
                     case Some(looking) =>
                         if (pan <= 0.0)
-                            (next(rest), World.step(None, dtv, { gaze = None | w }))
+                            (next(rest, s), World.step(None, dtv, { gaze = None | w }))
                         else
                             tickPan(dtv, { origin = looking, goal = girlCenterOf(w),
                                            spent = 0.0, total = pan, back = true }, rest, s, w)
                 }
             case Progress.Panning(p) => tickPan(dtv, p, rest, s, w)
-            case _                   => (next(rest), World.step(None, dtv, w))
+            case _                   => (next(rest, s), World.step(None, dtv, w))
         }
 
     /// 滑りを dt ぶん進める。位置はなめらかな出入り（smoothstep）で刻む。
@@ -292,7 +318,7 @@ mod Cutscene {
                    y = p#origin#y + (p#goal#y - p#origin#y) * eased };
         if (u >= 1.0) {
             let landed = if (p#back) None else Some(p#goal);
-            (next(rest), World.step(None, dtv, { gaze = landed | w }))
+            (next(rest, s), World.step(None, dtv, { gaze = landed | w }))
         }
         else
             (stay(Progress.Panning({ spent = spent | p }), s),
@@ -322,39 +348,54 @@ mod Cutscene {
     /// 別の部屋のマスへ移す。部屋が無い・立てないマスならこのカットは飛ぶ（fail-open —
     /// 半端に移して見当違いの場所に立たせない）。言葉は閉じ、人魂は新しい部屋の宣言から起こす。
     def tickJump(dtv: Float64, to: { room = String, cell = Grid.Cell, facing = Dir4.Dir4 },
-                 rest: List[CutsceneDoc.Cut], w: World.World): (State, World.World) =
+                 rest: List[CutsceneDoc.Cut], s: State, w: World.World): (State, World.World) =
         match Rooms.byId(w#rooms, to#room) {
-            case None => (next(rest), World.step(None, dtv, w))
+            case None =>
+                (skip("部屋 \"${to#room}\" が無い", rest, s), World.step(None, dtv, w))
             case Some(room) =>
                 let entered = { map = room, girl = to#cell, prev = to#cell,
                                 moveT = 1.0, walking = false, facing = to#facing,
                                 soul = World.soulOf(room, w#kind, w#held),
                                 dialog = UiDialog.closed(), spoken = 0 | w };
                 if (World.walkable(to#cell, entered))
-                    (next(rest), World.step(None, dtv, entered))
+                    (next(rest, s), World.step(None, dtv, entered))
                 else
-                    (next(rest), World.step(None, dtv, w))
+                    (skip("\"${to#room}\" の (${to#cell#x},${to#cell#y}) には立てない",
+                          rest, s),
+                     World.step(None, dtv, w))
         }
 
     // ── 演じ切る（bake とテストの入口） ──
 
-    /// シーンを最初から最後まで演じ、コマの列（先頭 = 始まりの姿）を返す。
+    /// 演じ切った結果。frames = コマの列（先頭 = 始まりの姿）、
+    /// notes = 演じながら残した報せ（飛ばしたカット・打ち切り。無ければ空）。
+    pub type alias Played = { frames = List[World.World], notes = List[String] }
+
+    /// シーンを最初から最後まで演じ、コマの列と報せを返す。
     /// 終わりのコマでカメラは必ず追従へ戻る — 脚本が LookBack を書き忘れても、
     /// シーンの外へ注視を持ち出さない。
-    pub def frames(doc: CutsceneDoc.Doc, w0: World.World): List[World.World] =
+    pub def perform(doc: CutsceneDoc.Doc, w0: World.World): Played =
         let (s0, staged) = stage(doc, w0);
-        let played = play(maxFrames(), s0, staged, staged :: Nil);
+        let (ended, played) = play(maxFrames(), s0, staged, staged :: Nil);
+        // 上限で切れたのか、演じ切ったのかを画からは区別できないので、言葉で残す。
+        let notes = if (done(ended)) ended#notes
+                    else "カット${ended#at} の途中、${maxFrames()} コマで打ち切った"
+                         + "(脚本が長すぎるか、終われないカットがある)" :: ended#notes;
         let closed = match played {
             case last :: earlier =>
                 if (Option.isEmpty(last#gaze)) played
                 else ({ gaze = None | last }) :: last :: earlier
             case Nil => played
         };
-        closed |> List.reverse
+        { frames = closed |> List.reverse, notes = notes |> List.reverse }
+
+    /// コマの列だけ（報せを見ない呼び出し向け）。
+    pub def frames(doc: CutsceneDoc.Doc, w0: World.World): List[World.World] =
+        perform(doc, w0)#frames
 
     def play(remaining: Int32, s: State, w: World.World,
-             acc: List[World.World]): List[World.World] =
-        if (remaining <= 0 or done(s)) acc
+             acc: List[World.World]): (State, List[World.World]) =
+        if (remaining <= 0 or done(s)) (s, acc)
         else {
             let (s2, w2) = tick(dt(), s, w);
             play(remaining - 1, s2, w2, w2 :: acc)
