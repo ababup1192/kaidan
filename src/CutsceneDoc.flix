@@ -14,20 +14,29 @@ mod CutsceneDoc {
     pub enum Cut {
         /// その場で待つ（秒）。炎の揺らぎや人魂の光は生きたまま時間だけが流れる。
         case Wait(Float64)
-        /// 女の子が目的のマスまで歩く（経路はコード側が間取りから導く）。
-        case WalkTo(Grid.Cell)
+        /// 女の子が目的のマスまで移る（経路はコード側が間取りから導く。中身は Stride）。
+        case WalkTo(Stride)
         /// 女の子が向きだけ変える（足は出さない）。
         case Face(Dir4.Dir4)
+        /// その向きの閉まった扉を押す（鍵があれば回り、無ければ「あかない」の言葉が出る —
+        /// どちらの言葉も World の既存の規則がそのまま出す）。
+        case Push(Dir4.Dir4)
         /// 女の子のひとりごと（1 要素 = 1 回の送り）。
         case Say(List[String])
         /// 人魂の言葉（View の規則で赤字・毛筆になる）。
         case SoulSay(List[String])
         /// 人魂が目的のマスまで滑る（部屋に人魂が居なければ何も起きない）。
         case SoulTo(Grid.Cell)
+        /// そのマスに人魂がふっと現れる（部屋の宣言に無くても出せる）。
+        case SoulAppear(Grid.Cell)
+        /// 人魂がふっと消える（居なければ何も起きない）。
+        case SoulVanish
         /// カメラが目的のマスへ滑って注視する。pan = 滑りにかける秒（0 なら即）。
         case Look(Grid.Cell, Float64)
         /// カメラを主人公追従へ戻す。pan = 戻りの滑りにかける秒（0 なら即）。
         case LookBack(Float64)
+        /// 画面を暗転させる／明ける（dark = true で黒へ、false で黒から。secs = かける秒）。
+        case Fade({ dark = Bool, secs = Float64 })
         /// 別の部屋のマスへ場面ごと移す（room = 部屋の id）。
         case Jump({ room = String, cell = Grid.Cell, facing = Dir4.Dir4 })
         /// 読めなかったカット（知らない鍵・形違い）。**列から抜かずにここへ倒す** —
@@ -35,6 +44,11 @@ mod CutsceneDoc {
         /// 演じる側（Cutscene）は理由を報せて飛ばす。
         case Broken
     }
+
+    /// 移り方 1 つぶん。cell = 目的のマス、dash = 走る（1 段速く。JSON の鍵は "run" —
+    /// run は Flix の予約語なのでコード側では dash と呼ぶ）、
+    /// back = 後ずさり（向きを変えずに下がる — 恐怖の対象から目を離さない）。
+    pub type alias Stride = { cell = Grid.Cell, dash = Bool, back = Bool }
 
     /// イベントシーン 1 本。id = 焼いた GIF の名前になる、name = 人が読む呼び名、
     /// room = 始まりの部屋の id、start = 始まりの立ちマス、facing = 始まりの向き、
@@ -54,6 +68,7 @@ mod CutsceneDoc {
     /// 読むシーンのファイル一覧（Rooms.paths と同じ流儀。シーンを足したらここに 1 行足す）。
     pub def paths(): List[String] =
         "assets/prologue.cutscene.json"
+            :: "assets/classSoul.cutscene.json"
             :: Nil
 
     /// コード側の既定値。カットの無い空のシーン（読めなくても bake は止まらない）。
@@ -71,16 +86,20 @@ mod CutsceneDoc {
     /// テストとログが「どの種類がどの順で並んだか」を見る唯一の入口。
     pub def kindOf(cut: Cut): String =
         match cut {
-            case Cut.Wait(_)     => "wait"
-            case Cut.WalkTo(_)   => "walkTo"
-            case Cut.Face(_)     => "face"
-            case Cut.Say(_)      => "say"
-            case Cut.SoulSay(_)  => "soulSay"
-            case Cut.SoulTo(_)   => "soulTo"
-            case Cut.Look(_, _)  => "look"
-            case Cut.LookBack(_) => "lookBack"
-            case Cut.Jump(_)     => "jump"
-            case Cut.Broken      => "broken"
+            case Cut.Wait(_)       => "wait"
+            case Cut.WalkTo(walk)  => if (walk#back) "backTo" else "walkTo"
+            case Cut.Face(_)       => "face"
+            case Cut.Push(_)       => "push"
+            case Cut.Say(_)        => "say"
+            case Cut.SoulSay(_)    => "soulSay"
+            case Cut.SoulTo(_)     => "soulTo"
+            case Cut.SoulAppear(_) => "soulAppear"
+            case Cut.SoulVanish    => "soulVanish"
+            case Cut.Look(_, _)    => "look"
+            case Cut.LookBack(_)   => "lookBack"
+            case Cut.Fade(_)       => "fade"
+            case Cut.Jump(_)       => "jump"
+            case Cut.Broken        => "broken"
         }
 
     // ── JSON からの読み込み ──
@@ -108,8 +127,9 @@ mod CutsceneDoc {
               |> Option.getWithDefault(d#cuts) }
 
     /// カット 1 つの読み取り。JSON は Map になった時点で書き順が失われるので、
-    /// **固定の優先順**（wait → walkTo → face → say → soulSay → soulTo → look →
-    /// lookBack → jump）で最初に見つかった鍵の種類になる。
+    /// **固定の優先順**（wait → walkTo → backTo → face → push → say → soulSay →
+    /// soulTo → soulAppear → soulVanish → look → lookBack → fade → jump）で
+    /// 最初に見つかった鍵の種類になる。
     /// 常に Some を返し、読めないカットは Some(Broken) — decodeList は 1 要素の失敗で
     /// 列ごと倒れるので、**壊れた 1 カットは印に変えて残りは演じる**ためにこの形にする。
     def cutFromJson(json: Json): Option[Cut] =
@@ -117,20 +137,33 @@ mod CutsceneDoc {
             if (Map.memberOf("wait", obj))
                 Some(Cut.Wait(JsonCodec.floatOr("wait", 0.0, obj)))
             else if (Map.memberOf("walkTo", obj))
-                cellIn("walkTo", obj) |> Option.map(Cut.WalkTo)
+                cellIn("walkTo", obj) |> Option.map(cell -> Cut.WalkTo(
+                    { cell = cell, dash = JsonCodec.boolOr("run", false, obj), back = false }))
+            else if (Map.memberOf("backTo", obj))
+                cellIn("backTo", obj) |> Option.map(cell -> Cut.WalkTo(
+                    { cell = cell, dash = false, back = true }))
             else if (Map.memberOf("face", obj))
                 Some(Cut.Face(dirOr("face", Dir4.Down, obj)))
+            else if (Map.memberOf("push", obj))
+                Some(Cut.Push(dirOr("push", Dir4.Up, obj)))
             else if (Map.memberOf("say", obj))
                 Some(Cut.Say(linesIn("say", obj)))
             else if (Map.memberOf("soulSay", obj))
                 Some(Cut.SoulSay(linesIn("soulSay", obj)))
             else if (Map.memberOf("soulTo", obj))
                 cellIn("soulTo", obj) |> Option.map(Cut.SoulTo)
+            else if (Map.memberOf("soulAppear", obj))
+                cellIn("soulAppear", obj) |> Option.map(Cut.SoulAppear)
+            else if (Map.memberOf("soulVanish", obj))
+                Some(Cut.SoulVanish)
             else if (Map.memberOf("look", obj))
                 cellIn("look", obj)
                     |> Option.map(cell -> Cut.Look(cell, JsonCodec.floatOr("pan", 0.0, obj)))
             else if (Map.memberOf("lookBack", obj))
                 Some(Cut.LookBack(JsonCodec.floatOr("pan", 0.0, obj)))
+            else if (Map.memberOf("fade", obj))
+                Some(Cut.Fade({ dark = JsonCodec.stringOr("fade", "out", obj) != "in",
+                                secs = JsonCodec.floatOr("secs", 0.8, obj) }))
             else if (Map.memberOf("jump", obj))
                 jumpIn(obj)
             else

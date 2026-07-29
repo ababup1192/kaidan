@@ -96,6 +96,9 @@ mod World {
         // カメラの注視点（盤の中の px 座標）。None なら従来どおり主人公を追う。
         // イベントシーン（Cutscene）がカット割りのために差す口で、遊びの規則は触らない。
         gaze = Option[Vec2.Vec2],
+        // 暗転の幕の濃さ（0 = 無し、1 = 真っ黒。すべての上に掛かる）。
+        // これもイベントシーンの口 — 遊びの間は 0 のままで、画面には影も出ない。
+        curtain = Float64,
         activeDocsWritten = String
     }
 
@@ -129,7 +132,7 @@ mod World {
           soul = soulOf(Rooms.byIdOrFirst(docs#rooms, docs#game#startRoom), docs#kind,
                         Set.empty()),
           dialog = UiDialog.closed(), spoken = 0,
-          gaze = None,
+          gaze = None, curtain = 0.0,
           activeDocsWritten = "" }
 
     /// ドット絵をテーマの色で解決して 1 枚のアトラスに焼く（純粋）。
@@ -189,7 +192,7 @@ mod World {
                        torchLit = Set.memberOf(lightItem(), held),
                        soul = soulOf(room, w#kind, held),
                        dialog = UiDialog.closed(), spoken = 0,
-                       gaze = None | w };
+                       gaze = None, curtain = 0.0 | w };
         if (walkable(spot#cell, placed))
             { girl = spot#cell, prev = spot#cell | placed }
         else placed

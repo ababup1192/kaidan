@@ -1,12 +1,13 @@
 {
  "version": 1,
- "note": "イベントシーンの見本。西のろうかで目を覚ました女の子が、あたりを見回してから懐中電灯に気づくまで。カットは上から順に演じられる — 1 カット = 1 つの鍵（wait / walkTo / face / say / soulSay / soulTo / look+pan / lookBack+pan / jump）。行き先はマスで書く（歩数は書かない）。壊れたカット・着けない目的地は飛ばして続け、番号と理由が make cutscene の出力に出る（fail-open だが無音ではない）。torch などを持った場面から始めるなら held に持ち物の名前を書く。",
+ "note": "イベントシーンの見本。西のろうかで目を覚ました女の子が、東の扉を押しても開かず(push — 明かりが無いと開かない扉の言葉が出る)、床の懐中電灯に気づくまで。カットは上から順に演じられる。壊れたカット・着けない目的地は飛ばして続け、番号と理由が make cutscene の出力に出る(fail-open だが無音ではない)。torch などを持った場面から始めるなら held に持ち物の名前を書く。",
  "id": "prologue",
  "name": "めざめ",
  "room": "hall1",
  "startX": 2,
  "startY": 7,
  "facing": "down",
+ "held": [],
  "cuts": [
   { "wait": 1.0 },
   { "walkTo": { "x": 6, "y": 7 } },
@@ -15,9 +16,11 @@
   { "look": { "x": 17, "y": 7 }, "pan": 1.4 },
   { "wait": 0.9 },
   { "lookBack": true, "pan": 1.0 },
-  { "look": { "x": 3, "y": 9 }, "pan": 0.8 },
+  { "walkTo": { "x": 18, "y": 7 } },
+  { "push": "right" },
+  { "look": { "x": 3, "y": 9 }, "pan": 1.2 },
   { "say": ["……なにか おちてる"] },
-  { "lookBack": true, "pan": 0.6 },
+  { "lookBack": true, "pan": 0.8 },
   { "walkTo": { "x": 3, "y": 9 } },
   { "wait": 1.2 }
  ]

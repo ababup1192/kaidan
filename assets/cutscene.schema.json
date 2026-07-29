@@ -1,5 +1,5 @@
 {
- "//": "イベントシーン 1 本（*.cutscene.json）の形の宣言（sections 方言）。1 ファイル = 1 シーン。cuts は上から順に演じるカットの表 — 1 カットに書くのは 1 つの鍵だけ（wait=待つ秒 / walkTo=女の子が歩く先のマス / face=向きだけ変える / say=女の子の言葉 / soulSay=人魂の言葉 / soulTo=人魂が滑る先のマス / look+pan=カメラが注視するマスと滑りの秒 / lookBack+pan=主人公追従へ戻す / jump=別の部屋へ場面ごと移す）。2 つ以上書いたときは wait → walkTo → face → say → soulSay → soulTo → look → lookBack → jump の順で最初の鍵が勝つ。分岐・変数は書けない（表であってスクリプトではない）。経路・カメラの滑り・言葉の間はコード（Cutscene）側。壊れたカットは飛ばして続け、番号と理由を報せる（fail-open だが無音ではない）。",
+ "//": "イベントシーン 1 本（*.cutscene.json）の形の宣言（sections 方言）。1 ファイル = 1 シーン。cuts は上から順に演じるカットの表 — 1 カットに書くのは 1 つの鍵だけ（wait=待つ秒 / walkTo=歩く先のマス(+run で走る) / backTo=向きを変えずに後ずさる先のマス / face=向きだけ変える / push=その向きの閉まった扉を押す / say=女の子の言葉 / soulSay=人魂の言葉 / soulTo=人魂が滑る先のマス / soulAppear=人魂が現れるマス / soulVanish=人魂が消える / look+pan=カメラが注視するマスと滑りの秒 / lookBack+pan=主人公追従へ戻す / fade+secs=暗転(out)・明け(in) / jump=別の部屋へ場面ごと移す）。2 つ以上書いたときは wait → walkTo → backTo → face → push → say → soulSay → soulTo → soulAppear → soulVanish → look → lookBack → fade → jump の順で最初の鍵が勝つ。分岐・変数は書けない（表であってスクリプトではない）。経路・カメラの滑り・言葉の間はコード（Cutscene）側。壊れたカットは飛ばして続け、番号と理由を報せる（fail-open だが無音ではない）。",
  "version": 1,
  "sections": {
   "note": {
@@ -48,7 +48,12 @@
   "facing": {
    "kind": "field",
    "type": {
-    "enum": ["up", "down", "left", "right"]
+    "enum": [
+     "up",
+     "down",
+     "left",
+     "right"
+    ]
    },
    "label": "始まりの向き",
    "order": 7,
@@ -73,12 +78,17 @@
     },
     "walkTo": {
      "type": "object",
-     "label": "女の子が歩く先のマス {x, y}（経路はコードが間取りから導く。着けないマスならこのカットは飛ぶ）",
+     "label": "女の子が歩く先のマス {x, y}（経路はコードが間取りから導く。着けないマスならこのカットは飛ぶ。run: true を添えると走る＝1 段速い）",
      "order": 2
     },
     "face": {
      "type": {
-      "enum": ["up", "down", "left", "right"]
+      "enum": [
+       "up",
+       "down",
+       "left",
+       "right"
+      ]
      },
      "label": "向きだけ変える（足は出さない）",
      "order": 3
@@ -121,6 +131,53 @@
      "type": "object",
      "label": "別の部屋へ場面ごと移す {room, x, y, facing}",
      "order": 10
+    },
+    "run": {
+     "type": "bool",
+     "label": "走る（walkTo に添える。移動速度を 1 段上げる＝倍速）",
+     "order": 11
+    },
+    "backTo": {
+     "type": "object",
+     "label": "向きを変えずに後ずさる先のマス {x, y}（恐怖の対象から目を離さずに下がる）",
+     "order": 12
+    },
+    "push": {
+     "type": {
+      "enum": [
+       "up",
+       "down",
+       "left",
+       "right"
+      ]
+     },
+     "label": "その向きの閉まった扉を押す（鍵があれば回り、無ければ「あかない」の言葉が出る）",
+     "order": 13
+    },
+    "soulAppear": {
+     "type": "object",
+     "label": "人魂がふっと現れるマス {x, y}（板壁・女の子のマスには出せず飛ぶ）",
+     "order": 14
+    },
+    "soulVanish": {
+     "type": "bool",
+     "label": "人魂がふっと消える（居なければ何も起きない）",
+     "order": 15
+    },
+    "fade": {
+     "type": {
+      "enum": [
+       "out",
+       "in"
+      ]
+     },
+     "label": "幕: out=暗転する / in=明ける（secs を添えてかける秒を決める。場面転換は fade out → jump → fade in）",
+     "order": 16
+    },
+    "secs": {
+     "type": "float",
+     "label": "fade にかける秒（添え鍵。書かなければ 0.8）",
+     "order": 17
     }
    }
   }

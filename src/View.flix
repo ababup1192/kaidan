@@ -23,6 +23,7 @@ mod View {
     def zTalkText(): Int32 = 37
     def zOverlayVeil(): Int32 = 40
     def zOverlayText(): Int32 = 42
+    def zCurtain(): Int32 = 45
 
     /// ドット絵の 1 文字を何 px で描くか。RPGツクール2000 のキャラは 1 コマ 24×32px
     /// なので、24×32 の格子をそのまま 1 対 1 で描く。
@@ -45,7 +46,18 @@ mod View {
             :: soul(w)
             :: talk(ctx, w)
             :: overlay(ctx#atlas, w)
+            :: curtain(w)
             :: Nil)
+
+    /// イベントシーン（Cutscene の fade）の暗転の幕。すべての上に掛かる。
+    /// 遊びの間 curtain は 0 のままなので、何も描かず画は 1px も変わらない。
+    def curtain(w: World.World): List[Render.PlacedItem] =
+        if (w#curtain <= 0.0) Nil
+        else
+            { at = { x = 0.0, y = 0.0 },
+              item = Render.box({ x = World.width(), y = World.height() }, w#theme#dark,
+                                zCurtain())
+                  |> Render.fade(Float64.truncateToFloat32(clamp01(w#curtain))) } :: Nil
 
     // ── 盤の位置合わせ（小さな間取りでも画面の真ん中に来る） ──
 

@@ -40,6 +40,11 @@ mod TestCutscene {
             + "  {\"walkTo\": \"つづりちがい\"},"
             + "  {\"say\": [\"あ\", \"い\"]},"
             + "  {\"look\": {\"x\": 1, \"y\": 2}, \"pan\": 0.8},"
+            + "  {\"backTo\": {\"x\": 2, \"y\": 2}},"
+            + "  {\"push\": \"up\"},"
+            + "  {\"soulAppear\": {\"x\": 3, \"y\": 3}},"
+            + "  {\"soulVanish\": true},"
+            + "  {\"fade\": \"out\", \"secs\": 0.5},"
             + "  {\"jump\": {\"room\": \"hall2\", \"x\": 3, \"y\": 4, \"facing\": \"up\"}}"
             + " ]}";
         let doc = CutsceneDoc.fromJson(text)
@@ -47,7 +52,8 @@ mod TestCutscene {
         Assert.assertEq(
             expected = ((9, 8), Dir4.Down,
                         "wait" :: "walkTo" :: "broken" :: "broken"
-                            :: "say" :: "look" :: "jump" :: Nil),
+                            :: "say" :: "look" :: "backTo" :: "push"
+                            :: "soulAppear" :: "soulVanish" :: "fade" :: "jump" :: Nil),
             ((doc#start#x, doc#start#y), doc#facing,
              doc#cuts |> List.map(CutsceneDoc.kindOf)))
 
@@ -73,7 +79,7 @@ mod TestCutscene {
         // 期待のマスは脚本の WalkTo そのものから取る(数値を写経しない)。
         let goal = { x = 5, y = 2 };
         let doc = scene(
-               CutsceneDoc.Cut.WalkTo(goal)
+               CutsceneDoc.Cut.WalkTo({ cell = goal, dash = false, back = false })
             :: CutsceneDoc.Cut.Say("……だれも いない" :: Nil)
             :: CutsceneDoc.Cut.Look({ x = 8, y = 2 }, 0.3)
             :: CutsceneDoc.Cut.LookBack(0.3)
@@ -89,7 +95,7 @@ mod TestCutscene {
         // 板壁の中を目的地にした歩きは、凍らずにそのカットだけ飛び、次のカットへ進む
         // (fail-open — 女の子は動かず、続く Face は演じられる)。
         let doc = scene(
-               CutsceneDoc.Cut.WalkTo({ x = 0, y = 0 })
+               CutsceneDoc.Cut.WalkTo({ cell = { x = 0, y = 0 }, dash = false, back = false })
             :: CutsceneDoc.Cut.Face(Dir4.Left)
             :: Nil);
         let ended = Cutscene.finalWorld(doc, TestWorlds.neutral());
