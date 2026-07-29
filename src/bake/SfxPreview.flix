@@ -8,8 +8,11 @@
 // 焼くのはゲームと同じコード（SfxResynth）なので、**エディタで聴いた音と実機の音が同じ**。
 // エディタ側に合成の写しを置くと、そちらが古びたときに黙って食い違う。
 //
-// 書き出す先は本番と同じ assets/sfx/ — プレビューが焼いた物がそのまま実機の音になるので、
-// 「エディタでは良かったのに実機は古いまま」が起こらない。
+// 書き出す先は debug/sfx-preview/ — assets/sfx/ は正本（保存済みの Doc から焼いた物）で、
+// 未保存のつまみで試聴しただけの音が正本を上書きしてはならない（bench の 34 件一致が崩れる）。
+// 実機への反映は preview の仕事ではない: kaidan.sfxtune.json を保存すれば、走行中のゲームが
+// 自分で焼き直して読み直す（Controls.applySfxTune → SfxBake.all + Audio.reloadAudio）。
+// もし assets/sfx/ が汚れたら `make gallery-sounds` で正本（Doc）から焼き直せる。
 mod SfxPreview {
 
     /// 1 音ぶんの頼まれごと: POST /sfx/preview?name=click
@@ -58,7 +61,11 @@ mod SfxPreview {
         });
         out
 
-    /// 記述 + つまみ → WAV。本番と同じ場所へ書いてから、そのバイト列を返す。
+    /// 試聴用の書き置き場。assets/sfx/（正本）とは別 — 目聴・比較のために残すだけで、
+    /// ゲームはここを読まない。
+    def previewDir(): String = "debug/sfx-preview"
+
+    /// 記述 + つまみ → WAV。debug の書き置き場へ焼いてから、そのバイト列を返す。
     def render(doc: SfxDoc.Doc, name: String, tuneJson: String): BakeService.Reply \ IO =
         let tune = SfxTuneDoc.tuneFromText(tuneJson);
         // 記述を借りている音（別名）は、借り元の記述を引く。
@@ -74,7 +81,8 @@ mod SfxPreview {
                 let samples = SfxResynth.render(doc#sampleRate, doc#hop, tune, snd(entry));
                 let cfg = { sampleRate = doc#sampleRate };
                 let bytes = SfxSynth.wavBytes(cfg, samples);
-                SfxSynth.writeBytes("${SfxBake.outDir()}/${name}.wav", bytes);
+                // bakeSet はディレクトリが無ければ作る（writeBytes は作らない）。
+                SfxSynth.bakeSet(cfg, previewDir(), (name, samples) :: Nil);
                 BakeService.bytesReply("audio/wav", toByteArray(bytes))
             }
         }
