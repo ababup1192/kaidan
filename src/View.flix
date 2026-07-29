@@ -77,7 +77,8 @@ mod View {
     /// 主人公を画面の中心に置いて追いかける（端では止めて、盤の外の闇を見せない）。
     /// 追うのは軸ごとに決める — 横に長い部屋では横だけ動き、縦は真ん中のままになる。
     /// 位置は 1px の升目に載せる（半端な位置だとドット絵の輪郭がにじむ）。
-    def boardOrigin(w: World.World): Vec2.Vec2 =
+    /// pub なのは座標定規の焼き（CutsceneBake.grid）が盤と同じ位置合わせで数字を重ねるため。
+    pub def boardOrigin(w: World.World): Vec2.Vec2 =
         let t = World.tileSize();
         let boardW = Int32.toFloat64(MapDoc.cols(w#map)) * t;
         let boardH = Int32.toFloat64(MapDoc.rowCount(w#map)) * t;
