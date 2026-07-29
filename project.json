@@ -145,6 +145,7 @@
         "pattern": "assets/*.cutscene.json",
         "title": "イベントシーン（カットの列。make cutscene で debug/cutscene/ に焼く）",
         "schema": "assets/cutscene.schema.json",
+        "bakeUrl": "http://127.0.0.1:8792/cutscene",
         "role": "material"
       },
       {
