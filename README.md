@@ -77,6 +77,7 @@ Flix コンパイラはエンジンリポの `bin/flix` ラッパ経由で呼ぶ
 | `make cutscene` | イベントシーン（assets/*.cutscene.json）を debug/cutscene/ に GIF＋コマ別 PNG で焼く |
 | `make cutscene-watch` | 脚本の保存を見張って焼き直す（Ctrl-C で止める） |
 | `make cutscene-server` | 常駐の焼き係。`POST /cutscene?…&draft=1` で下書き GIF（速い）、`POST /cutscene/frame?…&cut=N` でカット N の最初の拍を PNG 1 枚 |
+| `make hosts` | 焼き係（cutscene 8792 / sfx 8791）をまとめて起こす。冪等なので何度撃ってもよく、Studio の自動起動（bakeCmd）もこれを撃つ。起こすだけですぐ戻る（初回の起動完了は debug/*.log の listening を待つ）。止めるのは `make hosts-stop`。放置 10 分で自分からも消える |
 
 ## 読む順（全体像のつかみ方）
 
