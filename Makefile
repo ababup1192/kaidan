@@ -1,6 +1,7 @@
 # ゲーム開発の入口。
 #   make run    … ゲームを起動する（窓が開く）
-#   make debug  … 保存即反映(watchFile)と F8 を有効にして起動
+#   make debug  … 保存即反映(watchFile)と F8、デバッグ HTTP(7777)を有効にして起動
+#                 (POST /scene で走行中のゲームにイベントシーンを演じさせられる)
 #   make test   … テストを実行する
 #   make check  … 型検査だけ走らせる（一番速い確認）
 #   make bake   … ギャラリー PNG を焼く（決定的。先に palette を作り直す）
@@ -35,8 +36,13 @@ FLIX   := $(ENGINE)/bin/flix
 run:
 	$(FLIX) run
 
+# デバッグ HTTP の口も一緒に開ける（DEBUG_HTTP_PORT）。project.json の performUrl
+# （http://127.0.0.1:7777/scene）と同じ番号を明示する — 宣言と実物がずれない。
+#   curl -X POST 'http://127.0.0.1:7777/scene?file=assets/prologue.cutscene.json&from=3'
+DEBUG_HTTP_PORT ?= 7777
+
 debug:
-	DEBUG=true $(FLIX) run
+	DEBUG=true DEBUG_HTTP_PORT=$(DEBUG_HTTP_PORT) $(FLIX) run
 
 test:
 	JAVA_TOOL_OPTIONS="-Djava.awt.headless=true" $(FLIX) test

@@ -36,9 +36,44 @@ mod Director {
     def start(w: World.World): World.World =
         match List.find(doc -> doc#id == w#cue, w#scenes) {
             case None      => { cue = "" | w }
-            case Some(doc) =>
-                { scene = Some(SceneSeq.start(doc#cuts)), cue = ""
-                  | Cutscene.stage(doc, w) }
+            case Some(doc) => begin(doc, w)
+        }
+
+    /// 脚本を直に（合図を経由せず）頭から演じ始める。
+    /// 進行中のシーンがあれば、その場で捨てて差し替わる。
+    pub def begin(doc: CutsceneDoc.Doc, w: World.World): World.World =
+        beginAt(doc, 1, w)
+
+    /// 脚本をカット at（1 始まり・脚本の JSON と同じ数え方）から演じ始める。
+    /// そこまでの道のりは**同じシーケンサを裏で速回しして**通る — 決定的な進行なので、
+    /// 頭から見たときとまったく同じ状態でカット at の実時間に入れる
+    /// （歩きや持ち物の結果が置き去りにならない）。速回しの間に飛ばしたカットの報せは
+    /// そのまま持ち越し、シーンの終わりに settle が World へ渡す。
+    /// 範囲外の番号は端へ寄せ、寄せたことを報せに残す（fail-open だが無音にしない）。
+    /// （at という名前なのは from が Flix の予約語だから — 脚本の数え方は SceneSeq#at と同じ。）
+    pub def beginAt(doc: CutsceneDoc.Doc, at: Int32, w: World.World): World.World =
+        let total = List.length(doc#cuts);
+        let wanted = if (at < 1) 1 else if (at > total and total > 0) total else at;
+        let (fastForwarded, staged) =
+            forward(wanted, Cutscene.maxFrames(),
+                    SceneSeq.start(doc#cuts), Cutscene.stage(doc, w));
+        let noted =
+            if (wanted == at) fastForwarded
+            else { notes = "カット${at} から頼まれたが、脚本のカットは ${total} 本"
+                           + " — カット${wanted} から始めた" :: fastForwarded#notes
+                   | fastForwarded };
+        { scene = Some(noted), cue = "" | staged }
+
+    /// 目当てのカットに着くまで、実時間に出さずにシーンを進める（速回し）。
+    /// fuel は暴走の安全弁（終われないカットが居ても必ず戻る。Cutscene と同じ上限）。
+    def forward(target: Int32, fuel: Int32,
+                s: SceneSeq.State[CutsceneDoc.Guarded, Cutscene.Progress],
+                w: World.World): (SceneSeq.State[CutsceneDoc.Guarded, Cutscene.Progress],
+                                  World.World) =
+        if (fuel <= 0 or s#at >= target or SceneSeq.done(s)) (s, w)
+        else {
+            let (s2, w2) = SceneSeq.tick(Cutscene.perform, idle, Cutscene.dt(), s, w);
+            forward(target, fuel - 1, s2, w2)
         }
 
     /// シーンの合間の 1 コマ（SceneSeq へ渡す時間の流し方）。

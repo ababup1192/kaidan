@@ -175,6 +175,42 @@ mod TestCutscene {
             ((ended#girl#x, ended#girl#y), Option.isEmpty(ended#scene), ended#cue))
 
     @Test
+    def testBeginAtEntersAskedCutWithEarlierCutsDone(): Unit \ Assert =
+        // /scene?from=N の芯: カット N から始めても、N より前のカットの**結果**は
+        // ぜんぶ済んでいる（速回しを同じシーケンサで通すので、頭から見たときと同じ姿）。
+        // ここでは 1 歩目の歩きと向きが済み、3 番目の歩きはこれから演じられる。
+        let waypoint = { x = 5, y = 2 };
+        let goal = { x = 8, y = 2 };
+        let doc = scene(
+               CutsceneDoc.Cut.WalkTo({ cell = waypoint, dash = false, back = false,
+                                        waits = true })
+            :: CutsceneDoc.Cut.Face(Dir4.Left)
+            :: CutsceneDoc.Cut.WalkTo({ cell = goal, dash = false, back = false,
+                                        waits = true })
+            :: Nil);
+        let begun = Director.beginAt(doc, 3, TestWorlds.neutral());
+        let ended = playOut(3600, begun);
+        Assert.assertEq(
+            expected = ((waypoint#x, waypoint#y), Dir4.Left, (goal#x, goal#y), Nil),
+            ((begun#girl#x, begun#girl#y), begun#facing,
+             (ended#girl#x, ended#girl#y), ended#sceneNotes))
+
+    @Test
+    def testBeginAtOutOfRangeClampsAndTellsWhy(): Unit \ Assert =
+        // 脚本より大きい from は端（最後のカット）へ寄せて演じ、寄せたことを報せに残す
+        // — fail-open だが無音にしない（報せは debug/scene-notes.log へ流れる）。
+        let goal = { x = 5, y = 2 };
+        let doc = scene(
+               CutsceneDoc.Cut.Face(Dir4.Left)
+            :: CutsceneDoc.Cut.WalkTo({ cell = goal, dash = false, back = false,
+                                        waits = true })
+            :: Nil);
+        let ended = playOut(3600, Director.beginAt(doc, 9, TestWorlds.neutral()));
+        Assert.assertEq(
+            expected = ((goal#x, goal#y), 1),
+            ((ended#girl#x, ended#girl#y), List.length(ended#sceneNotes)))
+
+    @Test
     def testDirectorKeepsSkipNotes(): Unit \ Assert =
         // 演じられないカット(板壁の中への歩き)を含むシーンを実機(Director)で演じ切ると、
         // 飛ばした報せが World の sceneNotes に残る — 実機でも無音の fail-open にしない。

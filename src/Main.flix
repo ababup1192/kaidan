@@ -52,6 +52,11 @@ def main(): Unit \ IO =
                 |> App.reloadOn(GameEngine.Key.F1, Controls.reloadAll)
                 // 走行中の POST /bake（Studio の「焼いて」）は Bake.all と同じ実体を呼ぶ。
                 |> App.onBakeRequest(Bake.allShots)
+                // 走行中の POST /scene（Studio の「ここから演じて」）— 脚本を読み直し、
+                // 指したカットから実機で演じ始める（project.json の performUrl の実体）。
+                // /health は繋がりの確認だけ。どちらも中身は SceneRemote が持つ。
+                |> App.onRequest("/scene", SceneRemote.scene)
+                |> App.onRequest("/health", SceneRemote.health)
                 |> App.withDebug(App.debugFromEnv())
                 |> App.launch
         } with LwjglLayer.withProject(".")
