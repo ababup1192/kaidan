@@ -74,6 +74,8 @@ Flix コンパイラはエンジンリポの `bin/flix` ラッパ経由で呼ぶ
 | `make bench`  | 焼いた絵を golden とバイト比較する |
 | `make golden` | いまの gallery を golden として祝福する |
 | `make atelier-preview` | atelier/ の候補と assets/ の現行を debug/atelier/ に焼く |
+| `make cutscene` | イベントシーン（assets/*.cutscene.json）を debug/cutscene/ に GIF＋コマ別 PNG で焼く |
+| `make cutscene-watch` | 脚本の保存を見張って焼き直す（Ctrl-C で止める） |
 
 ## 読む順（全体像のつかみ方）
 

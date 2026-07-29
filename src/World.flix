@@ -38,17 +38,21 @@ mod World {
         floor = FloorDoc.Doc,
         sprites = PxSpriteDoc.Doc,
         terrain = TerrainDoc.Doc,
-        sfxTune = { master = Float64, sounds = Map[String, SfxTuneDoc.Tune] }
+        sfxTune = { master = Float64, sounds = Map[String, SfxTuneDoc.Tune] },
+        scenes = List[CutsceneDoc.Doc]
     }
 
     /// 漂っている人魂。cell / prev / moveT は女の子と同じ「1 マスを渡る」表し方、
-    /// restGauge = 次の一歩まで留まる残り秒、hops = 何度目の一歩か（次に行く向きを決める種）。
+    /// restGauge = 次の一歩まで留まる残り秒、hops = 何度目の一歩か（次に行く向きを決める種）、
+    /// heading = 向かい先（イベントシーンが指す目的のマス。None なら気の向くまま漂う。
+    /// 向かっている間は休まず、着いたら消える — 動きの規則は World のここ 1 箇所）。
     pub type alias Soul = {
         cell = Grid.Cell,
         prev = Grid.Cell,
         moveT = Float64,
         restGauge = Float64,
-        hops = Int32
+        hops = Int32,
+        heading = Option[Grid.Cell]
     }
 
     /// ゲームの状態。map = いま居る部屋（部屋の id はここから引く。どの部屋かの唯一の権威）、
@@ -93,6 +97,30 @@ mod World {
         soul = Option[Soul],
         dialog = UiDialog.Dialog,
         spoken = Int32,
+        // カメラの注視点（盤の中の px 座標）。None なら従来どおり主人公を追う。
+        // イベントシーン（Cutscene）がカット割りのために差す口で、遊びの規則は触らない。
+        gaze = Option[Vec2.Vec2],
+        // 暗転の幕の濃さ（0 = 無し、1 = 真っ黒。すべての上に掛かる）。
+        // これもイベントシーンの口 — 遊びの間は 0 のままで、画面には影も出ない。
+        curtain = Float64,
+        // 女の子の向かい先（イベントシーンが指す目的のマス）。押しっぱなしの入力と同じ
+        // 規則で 1 歩ずつ歩き、着いたら消える。遊びの間は None のまま。
+        heading = Option[Grid.Cell],
+        // 読み込んだイベントシーンの束と、演じている最中のシーンの進行状態。
+        // 進行を回すのは Director（World は状態を運ぶだけ — 演じ方は知らない）。
+        scenes = List[CutsceneDoc.Doc],
+        scene = Option[SceneSeq.State[CutsceneDoc.Guarded, Cutscene.Progress]],
+        // シーン開始の合図（始めたいシーンの id。空なら無し）。begin が GameDoc の
+        // prologue から立て、Director が拾って演じ始める。
+        cue = String,
+        // 白い瞬き・画面の揺れの残り秒（イベントシーンの口。0 なら画面には影も出ない）。
+        flash = Float64,
+        quake = Float64,
+        // 直前に演じ終えたシーンの報せ（飛ばしたカットとその理由。無ければ空）。
+        // Director.settle が格納し、SceneNotes.step が debug/ に書き出す —
+        // 実機でも脚本の誤りが無音で消えないため。
+        sceneNotes = List[String],
+        sceneNotesWritten = String,
         activeDocsWritten = String
     }
 
@@ -126,6 +154,10 @@ mod World {
           soul = soulOf(Rooms.byIdOrFirst(docs#rooms, docs#game#startRoom), docs#kind,
                         Set.empty()),
           dialog = UiDialog.closed(), spoken = 0,
+          gaze = None, curtain = 0.0,
+          heading = None, flash = 0.0, quake = 0.0,
+          scenes = docs#scenes, scene = None, cue = "",
+          sceneNotes = Nil, sceneNotesWritten = "",
           activeDocsWritten = "" }
 
     /// ドット絵をテーマの色で解決して 1 枚のアトラスに焼く（純粋）。
@@ -149,7 +181,15 @@ mod World {
         room#soul |> Option.filter(declared -> not stepsAside(declared#needs, held))
                   |> Option.map(declared ->
             { cell = declared#cell, prev = declared#cell, moveT = 1.0,
-              restGauge = kind#soulRest, hops = 0 })
+              restGauge = kind#soulRest, hops = 0, heading = None })
+
+    /// シーンの口（イベントシーンだけが触る演出の欄）をぜんぶ仕舞う:
+    /// 注視は追従へ、幕は上げ、向かい先は消し、瞬きと揺れは止める。
+    /// begin・stagedAt・withScenes・Director.settle が同じ列を写経しないための唯一の畳み方 —
+    /// 口が増えたらここへ 1 行足せば、仕舞い忘れの箇所が生まれない。
+    /// （initial だけはレコードを丸ごと組むので、ここを通れない — 同じ値を並べている。）
+    pub def restStage(w: World): World =
+        { gaze = None, curtain = 0.0, heading = None, flash = 0.0, quake = 0.0 | w }
 
     /// 出発点に置き直す（表紙から始めるとき・落ちたあと・部屋の Doc を差し替えたとき）。
     /// はじめの部屋のはじめのマスに立ち、こちらを向く。[遷移: Title→Play / Fallen→Play]
@@ -157,14 +197,51 @@ mod World {
     /// 先に来るので、歩き出す前に言わせる。言葉が出ているあいだは足が止まる（talking の規則）。
     def begin(w: World): World =
         let room = Rooms.byIdOrFirst(w#rooms, w#game#startRoom);
-        { phase = Phase.Play,
-          map = room,
-          girl = w#game#start, prev = w#game#start, moveT = 1.0,
-          facing = Dir4.Down, steps = 0, walking = false,
-          risen = List.isEmpty(w#game#opening), wakeClock = 0.0, openingSaid = false,
-          held = Set.empty(), fired = Set.empty(), unlocked = Set.empty(),
-          torchLit = false, torchClock = 0.0,
-          soul = soulOf(room, w#kind, Set.empty()), dialog = UiDialog.closed(), spoken = 0 | w }
+        restStage(
+            { phase = Phase.Play,
+              map = room,
+              girl = w#game#start, prev = w#game#start, moveT = 1.0,
+              facing = Dir4.Down, steps = 0, walking = false,
+              risen = List.isEmpty(w#game#opening), wakeClock = 0.0, openingSaid = false,
+              held = Set.empty(), fired = Set.empty(), unlocked = Set.empty(),
+              torchLit = false, torchClock = 0.0,
+              soul = soulOf(room, w#kind, Set.empty()), dialog = UiDialog.closed(), spoken = 0,
+              scene = None, cue = w#game#prologue | w })
+
+    /// イベントシーン（Cutscene）の始まりの状態に置く。部屋・立ちマス・向きを合わせ、
+    /// **目覚めの振り付けを済ませた歩ける状態**（risen / openingSaid）で始める。
+    /// この関数が World に居るのは、risen や openingSaid が「目覚め演出の内臓」だから —
+    /// 外から旗を立てさせると、目覚めの仕組みを変えた人がそこに気づけない。
+    /// holding は始めから持っている物（明かりは持っていれば点いた状態から。
+    /// needs 持ちの人魂もこの持ち物で退く）。立ちマスが板壁なら立ち位置は動かさない
+    /// （fail-open — 誤りは画に見える）。
+    pub def stagedAt(spot: { room = String, cell = Grid.Cell, facing = Dir4.Dir4 },
+                     holding: List[String], w: World): World =
+        let room = Rooms.byIdOrFirst(w#rooms, spot#room);
+        let held = holding |> List.foldLeft((acc, name) -> Set.insert(name, acc), w#held);
+        let placed = restStage(
+            { map = room,
+              phase = Phase.Play,
+              risen = true, openingSaid = true, wakeClock = 0.0,
+              walking = false, moveT = 1.0, facing = spot#facing,
+              held = held,
+              torchLit = Set.memberOf(lightItem(), held),
+              soul = soulOf(room, w#kind, held),
+              dialog = UiDialog.closed(), spoken = 0,
+              cue = "" | w });
+        if (walkable(spot#cell, placed))
+            { girl = spot#cell, prev = spot#cell | placed }
+        else placed
+
+    /// 主人公の中心（盤の中の px。渡っている途中は渡り具合で補間する）。
+    /// カメラ（View.focusCenter）とイベントシーンのパンが**同じ点**を見るための唯一の式 —
+    /// ここを変えれば追従もパンの起点も一緒に動く。
+    pub def girlBoardCenter(w: World): Vec2.Vec2 =
+        let t = tileSize();
+        let f = Float64.max(0.0, Float64.min(1.0, w#moveT));
+        let x = Int32.toFloat64(w#prev#x) + Int32.toFloat64(w#girl#x - w#prev#x) * f;
+        let y = Int32.toFloat64(w#prev#y) + Int32.toFloat64(w#girl#y - w#prev#y) * f;
+        { x = (x + 0.5) * t, y = (y + 0.5) * t }
 
     /// いま画面に出ている Doc（project.json の editor 宣言 id → パス）。
     /// Studio の「表示中」バッジの材料（ActiveDocs.step が debug/ に名乗る）。
@@ -336,6 +413,10 @@ mod World {
 
     /// 女の子の声の印。UiDialog.Line#speaker に入れて、View がこれで字を選ぶ。
     pub def girlVoice(): String = "girl"
+
+    /// 人魂の声の印（地の文と同じ扱い = 血の赤・毛筆で出る）。
+    /// 空文字が規約であることをここに閉じ込める — 呼ぶ側に "" を書かせない。
+    pub def soulVoice(): String = ""
 
     /// いま出ている言葉が女の子の物か（人魂の声なら false）。
     pub def girlTalking(w: World): Bool =
@@ -615,6 +696,8 @@ mod World {
         };
         let ticked = { elapsed = w#elapsed + dt,
                        wakeClock = if (waking) w#wakeClock + dt else w#wakeClock,
+                       flash = Clock.countdown(w#flash, dt),
+                       quake = Clock.countdown(w#quake, dt),
                        torchClock =
                            if (hasLight(w) and not w#torchLit and not talking(w))
                                w#torchClock + dt
@@ -625,9 +708,11 @@ mod World {
                 if (talking(woken))
                     // 言葉が出ているあいだは足も人魂も止まる（読ませるのがルール）。
                     { dialog = UiDialog.step({ cps = woken#kind#cps }, dt, woken#dialog) | woken }
-                else
-                    woken |> advance(dt) |> startNext(direction) |> animate(direction, dt)
+                else {
+                    let walked = woken |> advance(dt) |> settleHeading;
+                    walked |> startNext(steer(direction, walked)) |> animate(direction, dt)
                         |> driftSoul(dt)
+                }
             case _ => ticked
         };
         // 月光の音量は動いたあとの立ち位置から追う（表紙や落下の幕でも消え際は続く）。
@@ -639,6 +724,34 @@ mod World {
         else {
             let t = w#moveT + dt / Float64.max(0.001, secondsPerTile(w));
             if (t >= 1.0) arrive({ moveT = 1.0 | w }) else { moveT = t | w }
+        }
+
+    /// 向かい先（heading）に着いていたら意図を消す（advance で渡り切った拍に呼ぶ）。
+    def settleHeading(w: World): World =
+        match w#heading {
+            case Some(target) if MapDoc.sameCell(w#girl, target) and not moving(w) =>
+                { heading = None | w }
+            case _ => w
+        }
+
+    /// 今この拍に踏み出すべき向き。入力が押されていればそれが勝ち、
+    /// 押されていなければ向かい先（heading）への最短の 1 歩（Steering.chase）を選ぶ。
+    /// 道がふさがっていれば踏み出さない（盤面が変われば次の拍でまた考える）。
+    def steer(direction: Option[Dir4.Dir4], w: World): Option[Dir4.Dir4] =
+        match (direction, w#heading) {
+            case (Some(_), _)       => direction
+            case (None, None)       => None
+            case (None, Some(goal)) =>
+                Steering.chase(c -> { let (cx, cy) = c; walkable({ x = cx, y = cy }, w) },
+                               (w#girl#x, w#girl#y), (goal#x, goal#y),
+                               MapDoc.cols(w#map) * MapDoc.rowCount(w#map))
+                    |> Option.map(cell -> {
+                        let (cx, cy) = cell;
+                        if (cx < w#girl#x) Dir4.Left
+                        else if (cx > w#girl#x) Dir4.Right
+                        else if (cy < w#girl#y) Dir4.Up
+                        else Dir4.Down
+                    })
         }
 
     /// 止まっていて向きが押されていれば、次の一歩を踏み出す。
@@ -664,12 +777,36 @@ mod World {
     def guarding(w: World): Bool =
         w#map#soul |> Option.map(declared -> declared#needs != "") |> Option.getWithDefault(false)
 
+    /// 向かい先（heading）を持つ人魂は休まず 1 歩ずつ向かい、着いたら意図が消える。
+    /// 気の向くままの漂い（linger）は道をふさぐ人魂（needs）はしないが、
+    /// **脚本の向かい先は番人でも従う** — イベントシーンの指示は宣言より強い。
     def driftSoul(dt: Float64, w: World): World =
         match w#soul {
-            case Some(s) if not guarding(w) =>
-                { soul = Some(if (s#moveT < 1.0) glide(dt, w, s) else linger(dt, w, s)) | w }
-            case _ => w
+            case None    => w
+            case Some(s) =>
+                if (s#moveT < 1.0)
+                    { soul = Some(glide(dt, w, s)) | w }
+                else match s#heading {
+                    case Some(target) => { soul = Some(pursue(target, w, s)) | w }
+                    case None         =>
+                        if (guarding(w)) w
+                        else { soul = Some(linger(dt, w, s)) | w }
+                }
         }
+
+    /// 向かい先への 1 歩。最短の隣（Steering.chase）へ踏み出し、着いたら意図を消す。
+    /// 道が無ければその拍は留まる（盤面が変われば次の拍でまた考える）。
+    def pursue(target: Grid.Cell, w: World, s: Soul): Soul =
+        if (MapDoc.sameCell(s#cell, target)) { heading = None | s }
+        else
+            match Steering.chase(c -> { let (cx, cy) = c; soulCanDrift({ x = cx, y = cy }, w) },
+                                 (s#cell#x, s#cell#y), (target#x, target#y),
+                                 MapDoc.cols(w#map) * MapDoc.rowCount(w#map)) {
+                case None       => s
+                case Some(cell) =>
+                    { cell = { x = fst(cell), y = snd(cell) }, prev = s#cell,
+                      moveT = 0.0 | s }
+            }
 
     def glide(dt: Float64, w: World, s: Soul): Soul =
         let t = s#moveT + dt / Float64.max(0.001, KindDoc.soulSecondsPerTile(w#kind));
@@ -768,7 +905,7 @@ mod World {
                     let index = Int32.modulo(w#spoken, List.length(declared#lines));
                     let line = List.nth(index, declared#lines) |> Option.getWithDefault("");
                     { dialog = UiDialog.openWith(
-                          { speaker = "", body = RichText.plain(line) :: Nil } :: Nil),
+                          { speaker = soulVoice(), body = RichText.plain(line) :: Nil } :: Nil),
                       spoken = w#spoken + 1 | w }
                 }
             case _ => w
@@ -817,6 +954,11 @@ mod World {
           pxAtlasGen = w#pxAtlasGen + 1 | w }
 
     pub def withTerrain(terrain: TerrainDoc.Doc, w: World): World = { terrain = terrain | w }
+
+    /// イベントシーンの束の差し替え（保存即反映）。演じている最中のシーンは打ち切る —
+    /// 古い脚本の続きを演じても、保存した人が見たいのは新しい脚本だから。
+    pub def withScenes(scenes: List[CutsceneDoc.Doc], w: World): World =
+        restStage({ scenes = scenes, scene = None | w })
 
     /// 効果音のつまみの差し替え。音量（volume / master）は次のフレームから実行中の音に効く
     /// — 焼き直しも再起動も要らない（Audio.setVolume に渡すだけなので）。

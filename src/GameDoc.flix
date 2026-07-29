@@ -23,6 +23,8 @@ mod GameDoc {
         fallen = String,
         fallenHint = String,
         startRoom = String,
+        // 歩き出した拍に勝手に演じるイベントシーンの id(空なら無し)。
+        prologue = String,
         start = Grid.Cell,
         opening = List[String],
         rising = List[String],
@@ -43,6 +45,7 @@ mod GameDoc {
           fallen = "床がぬけた",
           fallenHint = "Zキーでもう一度",
           startRoom = "hall1",
+          prologue = "",
           start = { x = 2, y = 3 },
           opening = "……ここ どこ" :: "わたし 何して いたんだっけ……" :: Nil,
           rising = "うす暗いけど 歩いてみよう" :: "灯りに なる物 ないかな" :: Nil,
@@ -66,6 +69,7 @@ mod GameDoc {
           fallen = JsonCodec.stringOr("fallen", d#fallen, root),
           fallenHint = JsonCodec.stringOr("fallenHint", d#fallenHint, root),
           startRoom = JsonCodec.stringOr("startRoom", d#startRoom, root),
+          prologue = JsonCodec.stringOr("prologue", d#prologue, root),
           start = Map.get("start", root)
               |> Option.flatMap(cellFromJson)
               |> Option.getWithDefault(d#start),

@@ -1,0 +1,210 @@
+{
+ "//": "イベントシーン 1 本（*.cutscene.json）の形の宣言（sections 方言）。1 ファイル = 1 シーン。cuts は上から順に演じるカットの表 — 1 カットに書くのは 1 つの鍵だけ（wait=待つ秒 / walkTo=歩く先のマス(+run で走る) / backTo=向きを変えずに後ずさる先のマス / face=向きだけ変える / push=その向きの閉まった扉を押す / say=女の子の言葉 / soulSay=人魂の言葉 / soulTo=人魂が滑る先のマス / soulAppear=人魂が現れるマス / soulVanish=人魂が消える / look+pan=カメラが注視するマスと滑りの秒 / lookBack+pan=主人公追従へ戻す / fade+secs=暗転(out)・明け(in) / jump=別の部屋へ場面ごと移す）。どのカットにも添え鍵 only / unless(持ち物の名前 — 持っている時だけ効く / 持っている時は黙る。分岐ではなく条件行)と、walkTo・backTo・soulTo には noWait(命じて待たない — 以後のカットと同時に動く)を書ける。2 つ以上のアクション鍵を書いたときは wait → walkTo → backTo → face → push → say → soulSay → soulTo → soulAppear → soulVanish → look → lookBack → flash → shake → fade → jump の順で最初の鍵が勝つ。分岐・変数は書けない（表であってスクリプトではない）。経路・カメラの滑り・言葉の間はコード（Cutscene）側。壊れたカットは飛ばして続け、番号と理由を報せる（fail-open だが無音ではない）。",
+ "version": 1,
+ "sections": {
+  "note": {
+   "kind": "field",
+   "type": "text",
+   "label": "メモ",
+   "order": 1,
+   "widget": "multiline"
+  },
+  "id": {
+   "kind": "field",
+   "type": "text",
+   "label": "シーンの名前（焼いた GIF のファイル名になる）",
+   "order": 2,
+   "required": true
+  },
+  "name": {
+   "kind": "field",
+   "type": "text",
+   "label": "人が読む呼び名",
+   "order": 3
+  },
+  "room": {
+   "kind": "field",
+   "type": "text",
+   "label": "始まりの部屋（*.map.json の id）",
+   "order": 4,
+   "required": true
+  },
+  "startX": {
+   "kind": "field",
+   "type": "int",
+   "label": "始まりの立ちマス x",
+   "order": 5,
+   "min": 0,
+   "required": true
+  },
+  "startY": {
+   "kind": "field",
+   "type": "int",
+   "label": "始まりの立ちマス y",
+   "order": 6,
+   "min": 0,
+   "required": true
+  },
+  "facing": {
+   "kind": "field",
+   "type": {
+    "enum": [
+     "up",
+     "down",
+     "left",
+     "right"
+    ]
+   },
+   "label": "始まりの向き",
+   "order": 7,
+   "required": true
+  },
+  "held": {
+   "kind": "field",
+   "type": {
+    "list": "text"
+   },
+   "label": "始めから持っている物の名前（torch を書けば明かりが点いた後半の場面から始められる。needs 持ちの人魂もこの持ち物で退く）",
+   "order": 8
+  },
+  "cuts": {
+   "kind": "list",
+   "label": "カット（上から順に演じる。1 カット = 1 つの鍵）",
+   "fields": {
+    "wait": {
+     "type": "float",
+     "label": "待つ（秒。炎や人魂の光は生きたまま時間だけ流れる）",
+     "order": 1
+    },
+    "walkTo": {
+     "type": "object",
+     "label": "女の子が歩く先のマス {x, y}（経路はコードが間取りから導く。着けないマスならこのカットは飛ぶ。run: true を添えると走る＝1 段速い）",
+     "order": 2
+    },
+    "face": {
+     "type": {
+      "enum": [
+       "up",
+       "down",
+       "left",
+       "right"
+      ]
+     },
+     "label": "向きだけ変える（足は出さない）",
+     "order": 3
+    },
+    "say": {
+     "type": {
+      "list": "text"
+     },
+     "label": "女の子の言葉（1 つ = 1 回の送り）",
+     "order": 4
+    },
+    "soulSay": {
+     "type": {
+      "list": "text"
+     },
+     "label": "人魂の言葉（赤字・毛筆で出る）",
+     "order": 5
+    },
+    "soulTo": {
+     "type": "object",
+     "label": "人魂が滑る先のマス {x, y}（部屋に人魂が居なければ飛ぶ）",
+     "order": 6
+    },
+    "look": {
+     "type": "object",
+     "label": "カメラが注視するマス {x, y}",
+     "order": 7
+    },
+    "lookBack": {
+     "type": "bool",
+     "label": "カメラを主人公追従へ戻す",
+     "order": 8
+    },
+    "pan": {
+     "type": "float",
+     "label": "カメラの滑りにかける秒（look / lookBack に添える。0 なら即）",
+     "order": 9
+    },
+    "jump": {
+     "type": "object",
+     "label": "別の部屋へ場面ごと移す {room, x, y, facing}",
+     "order": 10
+    },
+    "run": {
+     "type": "bool",
+     "label": "走る（walkTo に添える。移動速度を 1 段上げる＝倍速）",
+     "order": 11
+    },
+    "backTo": {
+     "type": "object",
+     "label": "向きを変えずに後ずさる先のマス {x, y}（恐怖の対象から目を離さずに下がる）",
+     "order": 12
+    },
+    "push": {
+     "type": {
+      "enum": [
+       "up",
+       "down",
+       "left",
+       "right"
+      ]
+     },
+     "label": "その向きの閉まった扉を押す（鍵があれば回り、無ければ「あかない」の言葉が出る）",
+     "order": 13
+    },
+    "soulAppear": {
+     "type": "object",
+     "label": "人魂がふっと現れるマス {x, y}（板壁・女の子のマスには出せず飛ぶ）",
+     "order": 14
+    },
+    "soulVanish": {
+     "type": "bool",
+     "label": "人魂がふっと消える（居なければ何も起きない）",
+     "order": 15
+    },
+    "fade": {
+     "type": {
+      "enum": [
+       "out",
+       "in"
+      ]
+     },
+     "label": "幕: out=暗転する / in=明ける（secs を添えてかける秒を決める。場面転換は fade out → jump → fade in）",
+     "order": 16
+    },
+    "secs": {
+     "type": "float",
+     "label": "fade にかける秒（添え鍵。書かなければ 0.8）",
+     "order": 17
+    },
+    "noWait": {
+     "type": "bool",
+     "label": "命じて待たない(walkTo / backTo / soulTo に添える。以後のカットと同時に動く — 同時進行はこれで作る)",
+     "order": 18
+    },
+    "flash": {
+     "type": "float",
+     "label": "画面が白く瞬く(秒。雷・衝撃の印。減衰の形はコード側)",
+     "order": 19
+    },
+    "shake": {
+     "type": "float",
+     "label": "画面が揺れる(秒。揺れ幅はコード側)",
+     "order": 20
+    },
+    "only": {
+     "type": "text",
+     "label": "この持ち物を持っている時だけ効く(条件行。分岐ではない — 効かない行は黙って飛ぶ)",
+     "order": 21
+    },
+    "unless": {
+     "type": "text",
+     "label": "この持ち物を持っている時は黙る(only の裏。同じ場面の持ち物ちがいの台本はこの 2 つで書き分ける)",
+     "order": 22
+    }
+   }
+  }
+ }
+}

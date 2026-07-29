@@ -15,6 +15,8 @@
 #   make golden … いまの gallery と assets/sfx を golden として祝福する
 #   make atelier-preview … atelier/ の候補と assets/ の現行を debug/atelier/ に焼く
 #   make font-candidates … atelier/fonts/*.ttf の候補を女の子の言葉の見本で debug/fonts/ に焼く
+#   make cutscene … イベントシーン(assets/*.cutscene.json)を debug/cutscene/ に焼く
+#   make cutscene-watch … 脚本の保存を見張って焼き直す(編集ループ用)
 #
 # Flix コンパイラはエンジンリポの bin/flix ラッパ経由で呼ぶ（devbox shell の外でも動く）。
 # ラッパが nix store の flix.jar 解決と JVM フラグ（-XstartOnFirstThread、test/Bake の
@@ -23,7 +25,7 @@
 ENGINE ?= /Users/abab/Desktop/flix_game_engine
 FLIX   := $(ENGINE)/bin/flix
 
-.PHONY: run debug test build check bake glow music gallery-sounds bake-server bench golden atelier-preview font-candidates palette lint-font analyze-sfx
+.PHONY: run debug test build check bake glow music gallery-sounds bake-server bench golden atelier-preview font-candidates palette lint-font analyze-sfx cutscene cutscene-watch
 
 run:
 	$(FLIX) run
@@ -105,3 +107,20 @@ font-candidates:
 
 atelier-preview:
 	JAVA_TOOL_OPTIONS="-Djava.awt.headless=true" $(FLIX) run --entrypoint Bake.atelier
+
+# イベントシーン(assets/*.cutscene.json)を debug/cutscene/ に GIF＋コマ別 PNG で焼く
+# (golden の外。脚本を保存 → 焼く → 目視、の編集ループ用)。
+# 1 本だけ焼くなら: make cutscene FILE=assets/prologue.cutscene.json
+cutscene:
+	JAVA_TOOL_OPTIONS="-Djava.awt.headless=true" CUTSCENE_FILE="$(FILE)" \
+	  $(FLIX) run --entrypoint CutsceneBake.all
+
+# 脚本の保存を見張り、変わったファイルだけ焼き直す(2 秒ごとのポーリング。Ctrl-C で止める)。
+# 検知は 2 秒だが、焼き直し 1 回はコンパイル込みで分の単位 — 待ちが要る。
+cutscene-watch:
+	@mkdir -p debug/cutscene/.stamp; while true; do \
+	  for f in assets/*.cutscene.json; do \
+	    b=$$(basename $$f); st="debug/cutscene/.stamp/$$b.sum"; s=$$(cksum "$$f"); \
+	    if [ "$$s" != "$$(cat $$st 2>/dev/null)" ]; then \
+	      echo "$$s" > "$$st"; $(MAKE) cutscene FILE="$$f"; fi; \
+	  done; sleep 2; done

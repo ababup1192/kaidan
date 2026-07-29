@@ -82,7 +82,7 @@ mod TestRules {
             rooms = roomA() :: roomB() :: roomC() :: Nil,
             kind = KindDoc.defaults(), theme = ThemeDoc.defaults(), floor = FloorDoc.defaults(),
             sprites = PxSpriteDoc.empty(), terrain = TerrainDoc.defaults(),
-            sfxTune = neutralTune() }))
+            sfxTune = neutralTune(), scenes = Nil }))
 
     /// 穴のマス(fixture の rows から導く — 間取りを書き換えてもテストが追随する)。
     def pitCell(): Grid.Cell = { x = 4, y = 2 }
@@ -91,7 +91,7 @@ mod TestRules {
         World.initial({ game = game(), rooms = roomA() :: roomB() :: roomC() :: Nil,
                         kind = KindDoc.defaults(), theme = ThemeDoc.defaults(), floor = FloorDoc.defaults(),
                         sprites = PxSpriteDoc.empty(), terrain = TerrainDoc.defaults(),
-                        sfxTune = neutralTune() })
+                        sfxTune = neutralTune(), scenes = Nil })
 
     /// 表紙から歩き出した直後の状態。
     def atStart(): World.World = World.confirm(w0())
@@ -227,7 +227,7 @@ mod TestRules {
                                     rooms = roomA() :: roomB() :: roomC() :: Nil,
                                     kind = KindDoc.defaults(), theme = ThemeDoc.defaults(),
                                     floor = FloorDoc.defaults(), sprites = PxSpriteDoc.empty(),
-                                    terrain = TerrainDoc.defaults(), sfxTune = neutralTune() });
+                                    terrain = TerrainDoc.defaults(), sfxTune = neutralTune(), scenes = Nil });
         let waited = World.step(None, 3.0, lying);
         let started = World.step(None, 0.2, World.confirm(waited));
         Assert.assertEq(expected = (0.0, true),
@@ -343,7 +343,7 @@ mod TestRules {
             rooms = roomA() :: roomB() :: roomC() :: Nil,
             kind = KindDoc.defaults(), theme = ThemeDoc.defaults(), floor = FloorDoc.defaults(),
             sprites = PxSpriteDoc.empty(), terrain = TerrainDoc.defaults(),
-            sfxTune = neutralTune() }));
+            sfxTune = neutralTune(), scenes = Nil }));
         let woken = World.step(None, World.wakeSpeakAt(), started);
         let speaks = not List.isEmpty(doc#opening);
         Assert.assertEq(expected = (speaks, speaks, false),
@@ -370,7 +370,7 @@ mod TestRules {
             rooms = roomA() :: roomB() :: room :: Nil,
             kind = KindDoc.defaults(), theme = ThemeDoc.defaults(), floor = FloorDoc.defaults(),
             sprites = PxSpriteDoc.empty(), terrain = TerrainDoc.defaults(),
-            sfxTune = neutralTune() }))
+            sfxTune = neutralTune(), scenes = Nil }))
 
     /// いま出ている言葉を最後まで出す（文字送りを使い切る）。
     def readOut(w: World.World): World.World = World.step(None, 20.0, w)
@@ -413,7 +413,7 @@ mod TestRules {
             rooms = roomA() :: roomB() :: roomK() :: Nil,
             kind = KindDoc.defaults(), theme = ThemeDoc.defaults(), floor = FloorDoc.defaults(),
             sprites = PxSpriteDoc.empty(), terrain = TerrainDoc.defaults(),
-            sfxTune = neutralTune() }))
+            sfxTune = neutralTune(), scenes = Nil }))
 
     /// 鍵の上に立って調べ、手に入れた拍のひとりごとを閉じたところ。
     def withKey(): World.World =
@@ -480,7 +480,7 @@ mod TestRules {
             rooms = roomA() :: roomB() :: roomLit() :: Nil,
             kind = KindDoc.defaults(), theme = ThemeDoc.defaults(), floor = FloorDoc.defaults(),
             sprites = PxSpriteDoc.empty(), terrain = TerrainDoc.defaults(),
-            sfxTune = neutralTune() }))
+            sfxTune = neutralTune(), scenes = Nil }))
 
     @Test
     def testDarkExitNeedsTheTorch(): Unit \ Assert =
@@ -588,7 +588,7 @@ mod TestRules {
             rooms = roomA() :: roomB() :: room :: Nil,
             kind = KindDoc.defaults(), theme = ThemeDoc.defaults(), floor = FloorDoc.defaults(),
             sprites = PxSpriteDoc.empty(), terrain = TerrainDoc.defaults(),
-            sfxTune = neutralTune() }))
+            sfxTune = neutralTune(), scenes = Nil }))
 
     def atTriggers(start: Grid.Cell): World.World = atRoom(roomT(), start)
 
@@ -649,7 +649,7 @@ mod TestRules {
             game = game(), rooms = roomA() :: roomBGreeting() :: Nil,
             kind = KindDoc.defaults(), theme = ThemeDoc.defaults(), floor = FloorDoc.defaults(),
             sprites = PxSpriteDoc.empty(), terrain = TerrainDoc.defaults(),
-            sfxTune = neutralTune() }))
+            sfxTune = neutralTune(), scenes = Nil }))
 
     @Test
     def testEnterTriggerFiresOnceWhenTheRoomChanges(): Unit \ Assert =
@@ -716,7 +716,7 @@ mod TestRules {
             rooms = roomA() :: roomB() :: roomC() :: roomD() :: Nil,
             kind = KindDoc.defaults(), theme = ThemeDoc.defaults(), floor = FloorDoc.defaults(),
             sprites = PxSpriteDoc.empty(), terrain = TerrainDoc.defaults(),
-            sfxTune = neutralTune() }))
+            sfxTune = neutralTune(), scenes = Nil }))
 
     /// 時刻 seconds まで進めてから、さらに dt ぶん進めた前後で鳴る音
     /// （音は World に持たず、前後の差から決まる）。dt は実機の上限
@@ -801,7 +801,7 @@ mod TestRules {
             rooms = hall() :: musicRoom() :: Nil,
             kind = KindDoc.defaults(), theme = ThemeDoc.defaults(), floor = FloorDoc.defaults(),
             sprites = PxSpriteDoc.empty(), terrain = TerrainDoc.defaults(),
-            sfxTune = neutralTune() }))
+            sfxTune = neutralTune(), scenes = Nil }))
 
     @Test
     def testPianoIsHeardOnlyNearTheDoor(): Unit \ Assert =

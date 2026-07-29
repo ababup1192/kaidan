@@ -23,6 +23,7 @@ mod View {
     def zTalkText(): Int32 = 37
     def zOverlayVeil(): Int32 = 40
     def zOverlayText(): Int32 = 42
+    def zCurtain(): Int32 = 45
 
     /// ドット絵の 1 文字を何 px で描くか。RPGツクール2000 のキャラは 1 コマ 24×32px
     /// なので、24×32 の格子をそのまま 1 対 1 で描く。
@@ -45,7 +46,30 @@ mod View {
             :: soul(w)
             :: talk(ctx, w)
             :: overlay(ctx#atlas, w)
+            :: flashVeil(w)
+            :: curtain(w)
             :: Nil)
+
+    /// 白い瞬き（イベントシーンの flash）。残り秒に比例して明るさが引いていく。
+    /// 遊びの間 flash は 0 のままなので、何も描かず画は 1px も変わらない。
+    def flashVeil(w: World.World): List[Render.PlacedItem] =
+        if (w#flash <= 0.0) Nil
+        else
+            { at = { x = 0.0, y = 0.0 },
+              item = Render.box({ x = World.width(), y = World.height() }, w#theme#paper,
+                                zCurtain() - 1)
+                  |> Render.fade(Float64.truncateToFloat32(
+                      clamp01(w#flash * 4.0) * 0.85)) } :: Nil
+
+    /// イベントシーン（Cutscene の fade）の暗転の幕。すべての上に掛かる。
+    /// 遊びの間 curtain は 0 のままなので、何も描かず画は 1px も変わらない。
+    def curtain(w: World.World): List[Render.PlacedItem] =
+        if (w#curtain <= 0.0) Nil
+        else
+            { at = { x = 0.0, y = 0.0 },
+              item = Render.box({ x = World.width(), y = World.height() }, w#theme#dark,
+                                zCurtain())
+                  |> Render.fade(Float64.truncateToFloat32(clamp01(w#curtain))) } :: Nil
 
     // ── 盤の位置合わせ（小さな間取りでも画面の真ん中に来る） ──
 
@@ -57,22 +81,36 @@ mod View {
         let t = World.tileSize();
         let boardW = Int32.toFloat64(MapDoc.cols(w#map)) * t;
         let boardH = Int32.toFloat64(MapDoc.rowCount(w#map)) * t;
-        let girl = girlBoardCenter(w);
-        { x = Float64.round(axisOrigin(World.width(), boardW, girl#x)),
-          y = Float64.round(axisOrigin(World.height(), boardH, girl#y)) }
+        let focus = focusCenter(w);
+        let jolt = quakeOffset(w);
+        { x = Float64.round(axisOrigin(World.width(), boardW, focus#x)) + jolt#x,
+          y = Float64.round(axisOrigin(World.height(), boardH, focus#y)) + jolt#y }
+
+    /// 画面の揺れ（イベントシーンの shake）。残り秒があるあいだ、盤ごと小さく震わせる。
+    /// 揺れは経過時間のハッシュから引くので乱数を持たず、焼けば毎回同じ（golden が効く）。
+    /// 遊びの間 quake は 0 のままなので、盤は 1px も動かない。
+    def quakeOffset(w: World.World): Vec2.Vec2 =
+        if (w#quake <= 0.0) { x = 0.0, y = 0.0 }
+        else {
+            let power = 2.0 * Float64.min(1.0, w#quake * 2.0);
+            let beat = Float64.tryToInt32(Float64.floor(w#elapsed * 30.0))
+                |> Option.getWithDefault(0);
+            { x = Float64.round((Hash01.at(beat, 41) - 0.5) * 2.0 * power),
+              y = Float64.round((Hash01.at(beat, 43) - 0.5) * 2.0 * power) }
+        }
+
+    /// カメラが見つめる点（盤の中の座標）。イベントシーンが注視点（gaze）を差していれば
+    /// そこを、差していなければ従来どおり主人公を見つめる — gaze が無い限り画は 1px も変わらない。
+    def focusCenter(w: World.World): Vec2.Vec2 =
+        match w#gaze {
+            case Some(p) => p
+            case None    => World.girlBoardCenter(w)
+        }
 
     /// 1 軸ぶんの盤の置き場所。screen = 画面の幅、board = 盤の幅、at = 主人公の位置（盤の中）。
     def axisOrigin(screen: Float64, board: Float64, at: Float64): Float64 =
         if (board <= screen) (screen - board) / 2.0
         else Float64.max(screen - board, Float64.min(0.0, screen / 2.0 - at))
-
-    /// 主人公の中心（盤の中の座標。画面の位置合わせを使わないので boardOrigin から呼べる）。
-    def girlBoardCenter(w: World.World): Vec2.Vec2 =
-        let t = World.tileSize();
-        let f = Float64.max(0.0, Float64.min(1.0, w#moveT));
-        let x = Int32.toFloat64(w#prev#x) + (Int32.toFloat64(w#girl#x) - Int32.toFloat64(w#prev#x)) * f;
-        let y = Int32.toFloat64(w#prev#y) + (Int32.toFloat64(w#girl#y) - Int32.toFloat64(w#prev#y)) * f;
-        { x = (x + 0.5) * t, y = (y + 0.5) * t }
 
     /// 重なり順の帯。行ごとに 1 段ずつ z を刻むが、闇の幕（zVeil）の手前で刻みを止める。
     /// 行数がそのまま段数だと、行の多い部屋（化学室は 20 行）で一番手前の行が幕を越え、
