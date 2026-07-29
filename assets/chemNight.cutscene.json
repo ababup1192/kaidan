@@ -1,0 +1,33 @@
+{
+ "version": 1,
+ "note": "全語彙のフル活用見本。夜の化学室(画面に収まらない部屋 — カメラが働く)。held の torch で明かりが点いた後半の時間帯。only/unless で持ち物ちがいの台本を書き分け、flash+shake で人魂の声に衝撃を、noWait の soulTo で「人魂が迫る のと同時に カメラが戻り 女の子が後ずさる」の同時進行を作る。",
+ "id": "chemNight",
+ "name": "化学室の夜",
+ "room": "chemroom",
+ "startX": 20,
+ "startY": 12,
+ "facing": "up",
+ "held": ["torch"],
+ "cuts": [
+  { "wait": 1.0 },
+  { "say": ["あかりが あると、おもったより ひろい……"], "only": "torch" },
+  { "say": ["くらくて おくが みえない……"], "unless": "torch" },
+  { "look": { "x": 35, "y": 4 }, "pan": 1.6 },
+  { "wait": 0.8 },
+  { "lookBack": true, "pan": 1.2 },
+  { "wait": 0.4 },
+  { "flash": 0.25 },
+  { "shake": 0.6 },
+  { "soulSay": ["……この へやの ひは だれも けさなかった"] },
+  { "soulTo": { "x": 20, "y": 11 }, "noWait": true },
+  { "backTo": { "x": 14, "y": 12 } },
+  { "say": ["こないで……!"] },
+  { "flash": 0.15 },
+  { "walkTo": { "x": 4, "y": 12 }, "run": true },
+  { "soulVanish": true },
+  { "wait": 0.6 },
+  { "face": "right" },
+  { "say": ["……きえた。あかりを はなさないように しよう"], "only": "torch" },
+  { "fade": "out", "secs": 1.2 }
+ ]
+}

@@ -1,5 +1,5 @@
 {
- "//": "イベントシーン 1 本（*.cutscene.json）の形の宣言（sections 方言）。1 ファイル = 1 シーン。cuts は上から順に演じるカットの表 — 1 カットに書くのは 1 つの鍵だけ（wait=待つ秒 / walkTo=歩く先のマス(+run で走る) / backTo=向きを変えずに後ずさる先のマス / face=向きだけ変える / push=その向きの閉まった扉を押す / say=女の子の言葉 / soulSay=人魂の言葉 / soulTo=人魂が滑る先のマス / soulAppear=人魂が現れるマス / soulVanish=人魂が消える / look+pan=カメラが注視するマスと滑りの秒 / lookBack+pan=主人公追従へ戻す / fade+secs=暗転(out)・明け(in) / jump=別の部屋へ場面ごと移す）。2 つ以上書いたときは wait → walkTo → backTo → face → push → say → soulSay → soulTo → soulAppear → soulVanish → look → lookBack → fade → jump の順で最初の鍵が勝つ。分岐・変数は書けない（表であってスクリプトではない）。経路・カメラの滑り・言葉の間はコード（Cutscene）側。壊れたカットは飛ばして続け、番号と理由を報せる（fail-open だが無音ではない）。",
+ "//": "イベントシーン 1 本（*.cutscene.json）の形の宣言（sections 方言）。1 ファイル = 1 シーン。cuts は上から順に演じるカットの表 — 1 カットに書くのは 1 つの鍵だけ（wait=待つ秒 / walkTo=歩く先のマス(+run で走る) / backTo=向きを変えずに後ずさる先のマス / face=向きだけ変える / push=その向きの閉まった扉を押す / say=女の子の言葉 / soulSay=人魂の言葉 / soulTo=人魂が滑る先のマス / soulAppear=人魂が現れるマス / soulVanish=人魂が消える / look+pan=カメラが注視するマスと滑りの秒 / lookBack+pan=主人公追従へ戻す / fade+secs=暗転(out)・明け(in) / jump=別の部屋へ場面ごと移す）。どのカットにも添え鍵 only / unless(持ち物の名前 — 持っている時だけ効く / 持っている時は黙る。分岐ではなく条件行)と、walkTo・backTo・soulTo には noWait(命じて待たない — 以後のカットと同時に動く)を書ける。2 つ以上のアクション鍵を書いたときは wait → walkTo → backTo → face → push → say → soulSay → soulTo → soulAppear → soulVanish → look → lookBack → flash → shake → fade → jump の順で最初の鍵が勝つ。分岐・変数は書けない（表であってスクリプトではない）。経路・カメラの滑り・言葉の間はコード（Cutscene）側。壊れたカットは飛ばして続け、番号と理由を報せる（fail-open だが無音ではない）。",
  "version": 1,
  "sections": {
   "note": {
@@ -178,6 +178,31 @@
      "type": "float",
      "label": "fade にかける秒（添え鍵。書かなければ 0.8）",
      "order": 17
+    },
+    "noWait": {
+     "type": "bool",
+     "label": "命じて待たない(walkTo / backTo / soulTo に添える。以後のカットと同時に動く — 同時進行はこれで作る)",
+     "order": 18
+    },
+    "flash": {
+     "type": "float",
+     "label": "画面が白く瞬く(秒。雷・衝撃の印。減衰の形はコード側)",
+     "order": 19
+    },
+    "shake": {
+     "type": "float",
+     "label": "画面が揺れる(秒。揺れ幅はコード側)",
+     "order": 20
+    },
+    "only": {
+     "type": "text",
+     "label": "この持ち物を持っている時だけ効く(条件行。分岐ではない — 効かない行は黙って飛ぶ)",
+     "order": 21
+    },
+    "unless": {
+     "type": "text",
+     "label": "この持ち物を持っている時は黙る(only の裏。同じ場面の持ち物ちがいの台本はこの 2 つで書き分ける)",
+     "order": 22
     }
    }
   }

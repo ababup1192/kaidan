@@ -55,7 +55,7 @@ mod TestCutscene {
                             :: "say" :: "look" :: "backTo" :: "push"
                             :: "soulAppear" :: "soulVanish" :: "fade" :: "jump" :: Nil),
             ((doc#start#x, doc#start#y), doc#facing,
-             doc#cuts |> List.map(CutsceneDoc.kindOf)))
+             doc#cuts |> List.map(row -> CutsceneDoc.kindOf(row#cut))))
 
     // ══════════════════════════════════════════════════════
     // Cutscene(演じる規則。間取りは既定の 1 部屋)
@@ -69,8 +69,11 @@ mod TestCutscene {
     // ══════════════════════════════════════════════════════
 
     /// 既定の間取りで演じる脚本の土台（マスと向きだけ試験ごとに差し替える）。
+    /// カットは守衛なし（only / unless 空）で包む。
     def scene(cuts: List[CutsceneDoc.Cut]): CutsceneDoc.Doc =
-        { start = { x = 2, y = 2 }, cuts = cuts | CutsceneDoc.defaults() }
+        { start = { x = 2, y = 2 },
+          cuts = cuts |> List.map(cut -> { only = "", unless = "", cut = cut })
+          | CutsceneDoc.defaults() }
 
     @Test
     def testCutsceneRunsToEnd(): Unit \ Assert =
@@ -79,7 +82,8 @@ mod TestCutscene {
         // 期待のマスは脚本の WalkTo そのものから取る(数値を写経しない)。
         let goal = { x = 5, y = 2 };
         let doc = scene(
-               CutsceneDoc.Cut.WalkTo({ cell = goal, dash = false, back = false })
+               CutsceneDoc.Cut.WalkTo({ cell = goal, dash = false, back = false,
+                                        waits = true })
             :: CutsceneDoc.Cut.Say("……だれも いない" :: Nil)
             :: CutsceneDoc.Cut.Look({ x = 8, y = 2 }, 0.3)
             :: CutsceneDoc.Cut.LookBack(0.3)
@@ -95,7 +99,8 @@ mod TestCutscene {
         // 板壁の中を目的地にした歩きは、凍らずにそのカットだけ飛び、次のカットへ進む
         // (fail-open — 女の子は動かず、続く Face は演じられる)。
         let doc = scene(
-               CutsceneDoc.Cut.WalkTo({ cell = { x = 0, y = 0 }, dash = false, back = false })
+               CutsceneDoc.Cut.WalkTo({ cell = { x = 0, y = 0 }, dash = false, back = false,
+                                        waits = true })
             :: CutsceneDoc.Cut.Face(Dir4.Left)
             :: Nil);
         let ended = Cutscene.finalWorld(doc, TestWorlds.neutral());
@@ -113,11 +118,26 @@ mod TestCutscene {
                                    reply = Nil, needs = "" }) | MapDoc.defaults() };
         let w0 = World.withRooms(room :: Nil, TestWorlds.neutral());
         let doc = scene(
-               CutsceneDoc.Cut.SoulTo(perch)
+               CutsceneDoc.Cut.SoulTo({ cell = perch, waits = true })
             :: CutsceneDoc.Cut.Wait(6.0)
             :: Nil);
         let ended = Cutscene.finalWorld(doc, w0);
         Assert.assertEq(
             expected = Some((perch#x, perch#y)),
             ended#soul |> Option.map(soul -> (soul#cell#x, soul#cell#y)))
+
+    @Test
+    def testCutsceneGuardFollowsHeld(): Unit \ Assert =
+        // 守衛(only)は持ち物で効く条件行 — 持っていれば演じ、持っていなければ黙って飛ぶ。
+        // 分岐ではないので流れは一本道のまま(編成・装備でセリフや動きを差し替える書き方)。
+        let guarded = { start = { x = 2, y = 2 },
+                        cuts = { only = World.lightItem(), unless = "",
+                                 cut = CutsceneDoc.Cut.Face(Dir4.Left) } :: Nil
+                        | CutsceneDoc.defaults() };
+        let bare = Cutscene.finalWorld(guarded, TestWorlds.neutral());
+        let lit = Cutscene.finalWorld({ held = World.lightItem() :: Nil | guarded },
+                                      TestWorlds.neutral());
+        Assert.assertEq(
+            expected = (Dir4.Down, Dir4.Left),
+            (bare#facing, lit#facing))
 }

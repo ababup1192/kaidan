@@ -26,7 +26,9 @@ mod CutsceneDoc {
         /// 人魂の言葉（View の規則で赤字・毛筆になる）。
         case SoulSay(List[String])
         /// 人魂が目的のマスまで滑る（部屋に人魂が居なければ何も起きない）。
-        case SoulTo(Grid.Cell)
+        /// waits = false（JSON の noWait）なら滑り出しだけ見届けて次のカットへ —
+        /// 以後のカット（カメラ・歩き・言葉）と同時に動く。
+        case SoulTo({ cell = Grid.Cell, waits = Bool })
         /// そのマスに人魂がふっと現れる（部屋の宣言に無くても出せる）。
         case SoulAppear(Grid.Cell)
         /// 人魂がふっと消える（居なければ何も起きない）。
@@ -35,6 +37,10 @@ mod CutsceneDoc {
         case Look(Grid.Cell, Float64)
         /// カメラを主人公追従へ戻す。pan = 戻りの滑りにかける秒（0 なら即）。
         case LookBack(Float64)
+        /// 画面が白く瞬く（雷・衝撃の印。かける秒だけ書けば減衰はコード側）。
+        case Flash(Float64)
+        /// 画面が揺れる（かける秒。揺れ幅は演出の形なのでコード側）。
+        case Shake(Float64)
         /// 画面を暗転させる／明ける（dark = true で黒へ、false で黒から。secs = かける秒）。
         case Fade({ dark = Bool, secs = Float64 })
         /// 別の部屋のマスへ場面ごと移す（room = 部屋の id）。
@@ -47,8 +53,16 @@ mod CutsceneDoc {
 
     /// 移り方 1 つぶん。cell = 目的のマス、dash = 走る（1 段速く。JSON の鍵は "run" —
     /// run は Flix の予約語なのでコード側では dash と呼ぶ）、
-    /// back = 後ずさり（向きを変えずに下がる — 恐怖の対象から目を離さない）。
-    pub type alias Stride = { cell = Grid.Cell, dash = Bool, back = Bool }
+    /// back = 後ずさり（向きを変えずに下がる — 恐怖の対象から目を離さない）、
+    /// waits = 着くまで待つか（JSON の noWait で false — 命じて待たず、
+    /// 以後のカットと同時に歩く）。
+    pub type alias Stride = { cell = Grid.Cell, dash = Bool, back = Bool, waits = Bool }
+
+    /// 守衛つきのカット 1 行。only = この名前を持っている時だけ効く、
+    /// unless = 持っている時は黙る（どちらも空なら誰でも）。
+    /// **分岐ではなく条件行** — 効かない行はただ黙って飛ぶ（Trigger#needs と同じ思想。
+    /// 編成・持ち物でセリフや動きを差し替えるのはこれで書く）。
+    pub type alias Guarded = { only = String, unless = String, cut = Cut }
 
     /// イベントシーン 1 本。id = 焼いた GIF の名前になる、name = 人が読む呼び名、
     /// room = 始まりの部屋の id、start = 始まりの立ちマス、facing = 始まりの向き、
@@ -62,13 +76,14 @@ mod CutsceneDoc {
         start = Grid.Cell,
         facing = Dir4.Dir4,
         held = List[String],
-        cuts = List[Cut]
+        cuts = List[Guarded]
     }
 
     /// 読むシーンのファイル一覧（Rooms.paths と同じ流儀。シーンを足したらここに 1 行足す）。
     pub def paths(): List[String] =
         "assets/prologue.cutscene.json"
             :: "assets/classSoul.cutscene.json"
+            :: "assets/chemNight.cutscene.json"
             :: Nil
 
     /// コード側の既定値。カットの無い空のシーン（読めなくても bake は止まらない）。
@@ -97,6 +112,8 @@ mod CutsceneDoc {
             case Cut.SoulVanish    => "soulVanish"
             case Cut.Look(_, _)    => "look"
             case Cut.LookBack(_)   => "lookBack"
+            case Cut.Flash(_)      => "flash"
+            case Cut.Shake(_)      => "shake"
             case Cut.Fade(_)       => "fade"
             case Cut.Jump(_)       => "jump"
             case Cut.Broken        => "broken"
@@ -123,13 +140,22 @@ mod CutsceneDoc {
               |> Option.flatMap(JsonCodec.decodeList(JsonCodec.expectString))
               |> Option.getWithDefault(d#held),
           cuts = Map.get("cuts", root)
-              |> Option.flatMap(JsonCodec.decodeList(cutFromJson))
+              |> Option.flatMap(JsonCodec.decodeList(guardedFromJson))
               |> Option.getWithDefault(d#cuts) }
+
+    /// 守衛（only / unless）を添えてカットを読む。守衛はどのカットにも書ける添え鍵。
+    def guardedFromJson(json: Json): Option[Guarded] =
+        let guard = JsonCodec.expectObject(json) |> Option.getWithDefault(Map.empty());
+        cutFromJson(json) |> Option.map(cut ->
+            { only = JsonCodec.stringOr("only", "", guard),
+              unless = JsonCodec.stringOr("unless", "", guard),
+              cut = cut })
 
     /// カット 1 つの読み取り。JSON は Map になった時点で書き順が失われるので、
     /// **固定の優先順**（wait → walkTo → backTo → face → push → say → soulSay →
-    /// soulTo → soulAppear → soulVanish → look → lookBack → fade → jump）で
-    /// 最初に見つかった鍵の種類になる。
+    /// soulTo → soulAppear → soulVanish → look → lookBack → flash → shake →
+    /// fade → jump）で最初に見つかった鍵の種類になる。
+    /// only / unless / noWait / run / pan / secs は種類を決めない添え鍵。
     /// 常に Some を返し、読めないカットは Some(Broken) — decodeList は 1 要素の失敗で
     /// 列ごと倒れるので、**壊れた 1 カットは印に変えて残りは演じる**ためにこの形にする。
     def cutFromJson(json: Json): Option[Cut] =
@@ -138,10 +164,12 @@ mod CutsceneDoc {
                 Some(Cut.Wait(JsonCodec.floatOr("wait", 0.0, obj)))
             else if (Map.memberOf("walkTo", obj))
                 cellIn("walkTo", obj) |> Option.map(cell -> Cut.WalkTo(
-                    { cell = cell, dash = JsonCodec.boolOr("run", false, obj), back = false }))
+                    { cell = cell, dash = JsonCodec.boolOr("run", false, obj), back = false,
+                      waits = not JsonCodec.boolOr("noWait", false, obj) }))
             else if (Map.memberOf("backTo", obj))
                 cellIn("backTo", obj) |> Option.map(cell -> Cut.WalkTo(
-                    { cell = cell, dash = false, back = true }))
+                    { cell = cell, dash = false, back = true,
+                      waits = not JsonCodec.boolOr("noWait", false, obj) }))
             else if (Map.memberOf("face", obj))
                 Some(Cut.Face(dirOr("face", Dir4.Down, obj)))
             else if (Map.memberOf("push", obj))
@@ -151,7 +179,8 @@ mod CutsceneDoc {
             else if (Map.memberOf("soulSay", obj))
                 Some(Cut.SoulSay(linesIn("soulSay", obj)))
             else if (Map.memberOf("soulTo", obj))
-                cellIn("soulTo", obj) |> Option.map(Cut.SoulTo)
+                cellIn("soulTo", obj) |> Option.map(cell -> Cut.SoulTo(
+                    { cell = cell, waits = not JsonCodec.boolOr("noWait", false, obj) }))
             else if (Map.memberOf("soulAppear", obj))
                 cellIn("soulAppear", obj) |> Option.map(Cut.SoulAppear)
             else if (Map.memberOf("soulVanish", obj))
@@ -161,6 +190,10 @@ mod CutsceneDoc {
                     |> Option.map(cell -> Cut.Look(cell, JsonCodec.floatOr("pan", 0.0, obj)))
             else if (Map.memberOf("lookBack", obj))
                 Some(Cut.LookBack(JsonCodec.floatOr("pan", 0.0, obj)))
+            else if (Map.memberOf("flash", obj))
+                Some(Cut.Flash(JsonCodec.floatOr("flash", 0.2, obj)))
+            else if (Map.memberOf("shake", obj))
+                Some(Cut.Shake(JsonCodec.floatOr("shake", 0.5, obj)))
             else if (Map.memberOf("fade", obj))
                 Some(Cut.Fade({ dark = JsonCodec.stringOr("fade", "out", obj) != "in",
                                 secs = JsonCodec.floatOr("secs", 0.8, obj) }))

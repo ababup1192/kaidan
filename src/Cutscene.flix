@@ -77,10 +77,15 @@ mod Cutscene {
     /// 人魂の漂いを凍らせてから、カットに応じて World へ手を入れ、World.step を
     /// **ちょうど 1 回**通す（炎の揺らぎ・文字送り・渡りの進みは全部この 1 回が担う）。
     /// カットの終わりは実際の World から判定する。
-    pub def perform(cut: CutsceneDoc.Cut, progress: Option[Progress], dtv: Float64,
+    /// 守衛（only / unless）に合わない行は**ただ黙って済む** — 分岐ではなく条件行なので、
+    /// 飛ばした報せも出さない（持ち物ちがいの台本が毎回報されるとログが死ぬ）。
+    pub def perform(row: CutsceneDoc.Guarded, progress: Option[Progress], dtv: Float64,
                     w0: World.World): (Status[Progress], World.World) =
         let w = freezeSoul(w0);
-        match cut {
+        if ((row#only != "" and not World.holds(row#only, w))
+                or (row#unless != "" and World.holds(row#unless, w)))
+            (Status.Done, World.step(None, dtv, w))
+        else match row#cut {
             case CutsceneDoc.Cut.Wait(sec)        => tickWait(dtv, sec, progress, w)
             case CutsceneDoc.Cut.WalkTo(walk)     => tickWalk(dtv, walk, w)
             case CutsceneDoc.Cut.Face(d)          =>
@@ -90,17 +95,22 @@ mod Cutscene {
                 tickSay(dtv, World.girlVoice(), lines, progress, w)
             case CutsceneDoc.Cut.SoulSay(lines)   =>
                 tickSay(dtv, World.soulVoice(), lines, progress, w)
-            case CutsceneDoc.Cut.SoulTo(target)   => tickSoul(dtv, target, w)
+            case CutsceneDoc.Cut.SoulTo(spec)     => tickSoul(dtv, spec, w)
             case CutsceneDoc.Cut.SoulAppear(cell) =>
                 if (World.soulCanDrift(cell, w))
                     (Status.Done, World.step(None, dtv,
                         { soul = Some({ cell = cell, prev = cell, moveT = 1.0,
-                                        restGauge = w#kind#soulRest, hops = 0 }) | w }))
+                                        restGauge = w#kind#soulRest, hops = 0,
+                                        heading = None }) | w }))
                 else
                     (Status.Skip("(${cell#x},${cell#y}) には人魂を出せない(板壁か、女の子が居る)"),
                      World.step(None, dtv, w))
             case CutsceneDoc.Cut.SoulVanish       =>
                 (Status.Done, World.step(None, dtv, { soul = None | w }))
+            case CutsceneDoc.Cut.Flash(secs)      =>
+                (Status.Done, World.step(None, dtv, { flash = secs | w }))
+            case CutsceneDoc.Cut.Shake(secs)      =>
+                (Status.Done, World.step(None, dtv, { quake = secs | w }))
             case CutsceneDoc.Cut.Look(cell, pan)  => tickLook(dtv, cell, pan, progress, w)
             case CutsceneDoc.Cut.LookBack(pan)    => tickLookBack(dtv, pan, progress, w)
             case CutsceneDoc.Cut.Fade(shade)      => tickFade(dtv, shade, progress, w)
@@ -136,49 +146,42 @@ mod Cutscene {
     /// 途中で言葉が開いたら（拾い物・仕掛け）、出し切った拍に送って歩きを続ける。
     /// 目的地に着けない（壁の中・道が無い）ならこのカットは飛ぶ（fail-open）。
     def tickWalk(dtv: Float64, walk: CutsceneDoc.Stride,
-                 w: World.World): (Status[Progress], World.World) =
-        if (World.talking(w)) {
+                 w0: World.World): (Status[Progress], World.World) =
+        // 意図（向かい先）を World に書き、歩きの規則は World.step に任せる。
+        // 待たない歩き（noWait）は意図を書いた拍で済み — 以後のカットと同時に歩く。
+        let w = { heading = Some(walk#cell) | w0 };
+        if (not walk#waits)
+            (Status.Done, World.step(None, dtv, w))
+        else if (World.talking(w)) {
             // 脚本外の言葉。文字送りは World.step の talking の枝が進めるので、
             // 出し切った拍に送る（読ませる間は文字送りの速さそのものが担っている）。
-            let stepped = World.step(None, dtv, w);
+            let stepped = strideStep(walk, dtv, w);
             if (UiDialog.lineDone(stepped#dialog))
                 (Status.Running(Progress.Started), World.confirm(stepped))
             else (Status.Running(Progress.Started), stepped)
         }
-        else if (World.moving(w))
-            (Status.Running(Progress.Started), strideStep(walk, None, dtv, w))
-        else if (MapDoc.sameCell(w#girl, walk#cell))
-            (Status.Done, World.step(None, dtv, w))
+        else if (MapDoc.sameCell(w#girl, walk#cell) and not World.moving(w))
+            (Status.Done, World.step(None, dtv, { heading = None | w }))
+        else if (not World.moving(w)
+                and Option.isEmpty(Steering.chase(
+                        c -> { let (cx, cy) = c; World.walkable({ x = cx, y = cy }, w) },
+                        (w#girl#x, w#girl#y), (walk#cell#x, walk#cell#y),
+                        MapDoc.cols(w#map) * MapDoc.rowCount(w#map))))
+            (Status.Skip("(${walk#cell#x},${walk#cell#y}) へ歩いて着けない(壁の中か、道が無い)"),
+             World.step(None, dtv, { heading = None | w }))
         else
-            match Steering.chase(c -> { let (cx, cy) = c; World.walkable({ x = cx, y = cy }, w) },
-                                 (w#girl#x, w#girl#y), (walk#cell#x, walk#cell#y),
-                                 MapDoc.cols(w#map) * MapDoc.rowCount(w#map)) {
-                case None       =>
-                    (Status.Skip("(${walk#cell#x},${walk#cell#y}) へ歩いて着けない(壁の中か、道が無い)"),
-                     World.step(None, dtv, w))
-                case Some(cell) => {
-                    let d = dirTo(w#girl, { x = fst(cell), y = snd(cell) });
-                    (Status.Running(Progress.Started), strideStep(walk, Some(d), dtv, w))
-                }
-            }
+            (Status.Running(Progress.Started), strideStep(walk, dtv, w))
 
     /// 歩幅と向きを整えた 1 拍。走り（dash）は移動速度を 1 段上げて通し、済んだら元の
     /// 速さへ戻す（ツクールの段なので 1 段 = 倍速。速さの絶対値は Doc に書かせない）。
     /// 後ずさり（back）は踏み出しで変わった向きを元へ戻す — 恐怖の対象から目を離さない。
-    def strideStep(walk: CutsceneDoc.Stride, direction: Option[Dir4.Dir4], dtv: Float64,
+    def strideStep(walk: CutsceneDoc.Stride, dtv: Float64,
                    w: World.World): World.World =
         let paced = if (walk#dash)
                         { kind = { moveSpeed = w#kind#moveSpeed + 1 | w#kind } | w }
                     else w;
-        let stepped = { kind = w#kind | World.step(direction, dtv, paced) };
+        let stepped = { kind = w#kind | World.step(None, dtv, paced) };
         if (walk#back) { facing = w#facing | stepped } else stepped
-
-    /// 隣のマスへの向き（脚本の歩きは 1 歩ずつなので隣しか来ない。同じマスなら下向き）。
-    def dirTo(at: Grid.Cell, cell: Grid.Cell): Dir4.Dir4 =
-        if (cell#x < at#x) Dir4.Left
-        else if (cell#x > at#x) Dir4.Right
-        else if (cell#y < at#y) Dir4.Up
-        else Dir4.Down
 
     /// その向きの閉まった扉を押す。鍵があれば回り、無ければ「あかない」— どちらの言葉も
     /// World の既存の規則（pushDoor）がそのまま出す。言葉が閉じたら次のカットへ。
@@ -240,43 +243,32 @@ mod Cutscene {
 
     // ── 人魂 ──
 
-    /// 人魂を目的のマスへ滑らせる。滑りはこちらの手で進め、World.step には
-    /// 「止まっている人魂」を見せる（driftSoul と二重に進めない）。
-    /// 経路は人魂の規則（板壁だけが行き止まり）の距離場から。居ない・着けないなら飛ぶ。
-    def tickSoul(dtv: Float64, target: Grid.Cell,
-                 w: World.World): (Status[Progress], World.World) =
-        match w#soul {
+    /// 人魂を目的のマスへ滑らせる。意図（heading）を World に書き、滑りの規則は
+    /// World.step（driftSoul の pursue）に任せる — 動きの主は常に World。
+    /// 待たない滑り（noWait）は意図を書いた拍で済み、以後のカットと同時に滑る。
+    /// 居ない・着けないなら飛ぶ（fail-open）。
+    def tickSoul(dtv: Float64, spec: { cell = Grid.Cell, waits = Bool },
+                 w0: World.World): (Status[Progress], World.World) =
+        match w0#soul {
             case None =>
-                (Status.Skip("この部屋に人魂が居ない"), World.step(None, dtv, w))
+                (Status.Skip("この部屋に人魂が居ない"), World.step(None, dtv, w0))
             case Some(soul) =>
-                if (soul#moveT < 1.0)
-                    (Status.Running(Progress.Started), slideSoul(dtv, soul, w))
-                else if (MapDoc.sameCell(soul#cell, target))
+                let w = { soul = Some({ heading = Some(spec#cell) | soul }) | w0 };
+                if (not spec#waits)
                     (Status.Done, World.step(None, dtv, w))
+                else if (MapDoc.sameCell(soul#cell, spec#cell) and soul#moveT >= 1.0)
+                    (Status.Done, World.step(None, dtv, w0))
+                else if (soul#moveT >= 1.0
+                        and Option.isEmpty(Steering.chase(
+                                c -> { let (cx, cy) = c;
+                                       World.soulCanDrift({ x = cx, y = cy }, w) },
+                                (soul#cell#x, soul#cell#y), (spec#cell#x, spec#cell#y),
+                                MapDoc.cols(w#map) * MapDoc.rowCount(w#map))))
+                    (Status.Skip("人魂が (${spec#cell#x},${spec#cell#y}) へ滑って行けない"),
+                     World.step(None, dtv, w0))
                 else
-                    match Steering.chase(c -> { let (cx, cy) = c;
-                            World.soulCanDrift({ x = cx, y = cy }, w) },
-                        (soul#cell#x, soul#cell#y), (target#x, target#y),
-                        MapDoc.cols(w#map) * MapDoc.rowCount(w#map)) {
-                        case None    =>
-                            (Status.Skip("人魂が (${target#x},${target#y}) へ滑って行けない"),
-                             World.step(None, dtv, w))
-                        case Some(c) => {
-                            let sliding = { cell = { x = fst(c), y = snd(c) },
-                                            prev = soul#cell, moveT = 0.0 | soul };
-                            (Status.Running(Progress.Started), slideSoul(dtv, sliding, w))
-                        }
-                    }
+                    (Status.Running(Progress.Started), World.step(None, dtv, w))
         }
-
-    /// 滑っている人魂を dt ぶん進める。World.step には止まった姿（moveT = 1）を見せて
-    /// 通し、返ってきた World に進めた姿を書き戻す。
-    def slideSoul(dtv: Float64, soul: World.Soul, w: World.World): World.World =
-        let t = soul#moveT + dtv / Float64.max(0.001, KindDoc.soulSecondsPerTile(w#kind));
-        let advanced = if (t >= 1.0) { moveT = 1.0, prev = soul#cell | soul }
-                       else { moveT = t | soul };
-        let parked = { soul = Some({ moveT = 1.0 | soul }) | w };
-        { soul = Some(advanced) | World.step(None, dtv, parked) }
 
     // ── カメラ ──
 

@@ -42,13 +42,16 @@ mod World {
     }
 
     /// 漂っている人魂。cell / prev / moveT は女の子と同じ「1 マスを渡る」表し方、
-    /// restGauge = 次の一歩まで留まる残り秒、hops = 何度目の一歩か（次に行く向きを決める種）。
+    /// restGauge = 次の一歩まで留まる残り秒、hops = 何度目の一歩か（次に行く向きを決める種）、
+    /// heading = 向かい先（イベントシーンが指す目的のマス。None なら気の向くまま漂う。
+    /// 向かっている間は休まず、着いたら消える — 動きの規則は World のここ 1 箇所）。
     pub type alias Soul = {
         cell = Grid.Cell,
         prev = Grid.Cell,
         moveT = Float64,
         restGauge = Float64,
-        hops = Int32
+        hops = Int32,
+        heading = Option[Grid.Cell]
     }
 
     /// ゲームの状態。map = いま居る部屋（部屋の id はここから引く。どの部屋かの唯一の権威）、
@@ -99,6 +102,12 @@ mod World {
         // 暗転の幕の濃さ（0 = 無し、1 = 真っ黒。すべての上に掛かる）。
         // これもイベントシーンの口 — 遊びの間は 0 のままで、画面には影も出ない。
         curtain = Float64,
+        // 女の子の向かい先（イベントシーンが指す目的のマス）。押しっぱなしの入力と同じ
+        // 規則で 1 歩ずつ歩き、着いたら消える。遊びの間は None のまま。
+        heading = Option[Grid.Cell],
+        // 白い瞬き・画面の揺れの残り秒（イベントシーンの口。0 なら画面には影も出ない）。
+        flash = Float64,
+        quake = Float64,
         activeDocsWritten = String
     }
 
@@ -133,6 +142,7 @@ mod World {
                         Set.empty()),
           dialog = UiDialog.closed(), spoken = 0,
           gaze = None, curtain = 0.0,
+          heading = None, flash = 0.0, quake = 0.0,
           activeDocsWritten = "" }
 
     /// ドット絵をテーマの色で解決して 1 枚のアトラスに焼く（純粋）。
@@ -156,7 +166,7 @@ mod World {
         room#soul |> Option.filter(declared -> not stepsAside(declared#needs, held))
                   |> Option.map(declared ->
             { cell = declared#cell, prev = declared#cell, moveT = 1.0,
-              restGauge = kind#soulRest, hops = 0 })
+              restGauge = kind#soulRest, hops = 0, heading = None })
 
     /// 出発点に置き直す（表紙から始めるとき・落ちたあと・部屋の Doc を差し替えたとき）。
     /// はじめの部屋のはじめのマスに立ち、こちらを向く。[遷移: Title→Play / Fallen→Play]
@@ -192,7 +202,8 @@ mod World {
                        torchLit = Set.memberOf(lightItem(), held),
                        soul = soulOf(room, w#kind, held),
                        dialog = UiDialog.closed(), spoken = 0,
-                       gaze = None, curtain = 0.0 | w };
+                       gaze = None, curtain = 0.0,
+                       heading = None, flash = 0.0, quake = 0.0 | w };
         if (walkable(spot#cell, placed))
             { girl = spot#cell, prev = spot#cell | placed }
         else placed
@@ -660,6 +671,8 @@ mod World {
         };
         let ticked = { elapsed = w#elapsed + dt,
                        wakeClock = if (waking) w#wakeClock + dt else w#wakeClock,
+                       flash = Clock.countdown(w#flash, dt),
+                       quake = Clock.countdown(w#quake, dt),
                        torchClock =
                            if (hasLight(w) and not w#torchLit and not talking(w))
                                w#torchClock + dt
@@ -670,9 +683,11 @@ mod World {
                 if (talking(woken))
                     // 言葉が出ているあいだは足も人魂も止まる（読ませるのがルール）。
                     { dialog = UiDialog.step({ cps = woken#kind#cps }, dt, woken#dialog) | woken }
-                else
-                    woken |> advance(dt) |> startNext(direction) |> animate(direction, dt)
+                else {
+                    let walked = woken |> advance(dt) |> settleHeading;
+                    walked |> startNext(steer(direction, walked)) |> animate(direction, dt)
                         |> driftSoul(dt)
+                }
             case _ => ticked
         };
         // 月光の音量は動いたあとの立ち位置から追う（表紙や落下の幕でも消え際は続く）。
@@ -684,6 +699,34 @@ mod World {
         else {
             let t = w#moveT + dt / Float64.max(0.001, secondsPerTile(w));
             if (t >= 1.0) arrive({ moveT = 1.0 | w }) else { moveT = t | w }
+        }
+
+    /// 向かい先（heading）に着いていたら意図を消す（advance で渡り切った拍に呼ぶ）。
+    def settleHeading(w: World): World =
+        match w#heading {
+            case Some(target) if MapDoc.sameCell(w#girl, target) and not moving(w) =>
+                { heading = None | w }
+            case _ => w
+        }
+
+    /// 今この拍に踏み出すべき向き。入力が押されていればそれが勝ち、
+    /// 押されていなければ向かい先（heading）への最短の 1 歩（Steering.chase）を選ぶ。
+    /// 道がふさがっていれば踏み出さない（盤面が変われば次の拍でまた考える）。
+    def steer(direction: Option[Dir4.Dir4], w: World): Option[Dir4.Dir4] =
+        match (direction, w#heading) {
+            case (Some(_), _)       => direction
+            case (None, None)       => None
+            case (None, Some(goal)) =>
+                Steering.chase(c -> { let (cx, cy) = c; walkable({ x = cx, y = cy }, w) },
+                               (w#girl#x, w#girl#y), (goal#x, goal#y),
+                               MapDoc.cols(w#map) * MapDoc.rowCount(w#map))
+                    |> Option.map(cell -> {
+                        let (cx, cy) = cell;
+                        if (cx < w#girl#x) Dir4.Left
+                        else if (cx > w#girl#x) Dir4.Right
+                        else if (cy < w#girl#y) Dir4.Up
+                        else Dir4.Down
+                    })
         }
 
     /// 止まっていて向きが押されていれば、次の一歩を踏み出す。
@@ -709,12 +752,36 @@ mod World {
     def guarding(w: World): Bool =
         w#map#soul |> Option.map(declared -> declared#needs != "") |> Option.getWithDefault(false)
 
+    /// 向かい先（heading）を持つ人魂は休まず 1 歩ずつ向かい、着いたら意図が消える。
+    /// 気の向くままの漂い（linger）は道をふさぐ人魂（needs）はしないが、
+    /// **脚本の向かい先は番人でも従う** — イベントシーンの指示は宣言より強い。
     def driftSoul(dt: Float64, w: World): World =
         match w#soul {
-            case Some(s) if not guarding(w) =>
-                { soul = Some(if (s#moveT < 1.0) glide(dt, w, s) else linger(dt, w, s)) | w }
-            case _ => w
+            case None    => w
+            case Some(s) =>
+                if (s#moveT < 1.0)
+                    { soul = Some(glide(dt, w, s)) | w }
+                else match s#heading {
+                    case Some(target) => { soul = Some(pursue(target, w, s)) | w }
+                    case None         =>
+                        if (guarding(w)) w
+                        else { soul = Some(linger(dt, w, s)) | w }
+                }
         }
+
+    /// 向かい先への 1 歩。最短の隣（Steering.chase）へ踏み出し、着いたら意図を消す。
+    /// 道が無ければその拍は留まる（盤面が変われば次の拍でまた考える）。
+    def pursue(target: Grid.Cell, w: World, s: Soul): Soul =
+        if (MapDoc.sameCell(s#cell, target)) { heading = None | s }
+        else
+            match Steering.chase(c -> { let (cx, cy) = c; soulCanDrift({ x = cx, y = cy }, w) },
+                                 (s#cell#x, s#cell#y), (target#x, target#y),
+                                 MapDoc.cols(w#map) * MapDoc.rowCount(w#map)) {
+                case None       => s
+                case Some(cell) =>
+                    { cell = { x = fst(cell), y = snd(cell) }, prev = s#cell,
+                      moveT = 0.0 | s }
+            }
 
     def glide(dt: Float64, w: World, s: Soul): Soul =
         let t = s#moveT + dt / Float64.max(0.001, KindDoc.soulSecondsPerTile(w#kind));

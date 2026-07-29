@@ -46,8 +46,20 @@ mod View {
             :: soul(w)
             :: talk(ctx, w)
             :: overlay(ctx#atlas, w)
+            :: flashVeil(w)
             :: curtain(w)
             :: Nil)
+
+    /// 白い瞬き（イベントシーンの flash）。残り秒に比例して明るさが引いていく。
+    /// 遊びの間 flash は 0 のままなので、何も描かず画は 1px も変わらない。
+    def flashVeil(w: World.World): List[Render.PlacedItem] =
+        if (w#flash <= 0.0) Nil
+        else
+            { at = { x = 0.0, y = 0.0 },
+              item = Render.box({ x = World.width(), y = World.height() }, w#theme#paper,
+                                zCurtain() - 1)
+                  |> Render.fade(Float64.truncateToFloat32(
+                      clamp01(w#flash * 4.0) * 0.85)) } :: Nil
 
     /// イベントシーン（Cutscene の fade）の暗転の幕。すべての上に掛かる。
     /// 遊びの間 curtain は 0 のままなので、何も描かず画は 1px も変わらない。
@@ -70,8 +82,22 @@ mod View {
         let boardW = Int32.toFloat64(MapDoc.cols(w#map)) * t;
         let boardH = Int32.toFloat64(MapDoc.rowCount(w#map)) * t;
         let focus = focusCenter(w);
-        { x = Float64.round(axisOrigin(World.width(), boardW, focus#x)),
-          y = Float64.round(axisOrigin(World.height(), boardH, focus#y)) }
+        let jolt = quakeOffset(w);
+        { x = Float64.round(axisOrigin(World.width(), boardW, focus#x)) + jolt#x,
+          y = Float64.round(axisOrigin(World.height(), boardH, focus#y)) + jolt#y }
+
+    /// 画面の揺れ（イベントシーンの shake）。残り秒があるあいだ、盤ごと小さく震わせる。
+    /// 揺れは経過時間のハッシュから引くので乱数を持たず、焼けば毎回同じ（golden が効く）。
+    /// 遊びの間 quake は 0 のままなので、盤は 1px も動かない。
+    def quakeOffset(w: World.World): Vec2.Vec2 =
+        if (w#quake <= 0.0) { x = 0.0, y = 0.0 }
+        else {
+            let power = 2.0 * Float64.min(1.0, w#quake * 2.0);
+            let beat = Float64.tryToInt32(Float64.floor(w#elapsed * 30.0))
+                |> Option.getWithDefault(0);
+            { x = Float64.round((Hash01.at(beat, 41) - 0.5) * 2.0 * power),
+              y = Float64.round((Hash01.at(beat, 43) - 0.5) * 2.0 * power) }
+        }
 
     /// カメラが見つめる点（盤の中の座標）。イベントシーンが注視点（gaze）を差していれば
     /// そこを、差していなければ従来どおり主人公を見つめる — gaze が無い限り画は 1px も変わらない。
