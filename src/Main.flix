@@ -24,12 +24,15 @@ def main(): Unit \ IO =
                 // 変わった瞬間だけ書くので無駄な IO は走らない）。
                 // Director が先頭に立つ: イベントシーンの最中は入力を預かって脚本が
                 // キャラクターを動かし、ふだんは Controls(歩く・決定)へ流す。
+                // SceneNotes は演じ終えたシーンの報せ（飛ばしたカット）を
+                // debug/scene-notes.log に書く（報せが変わった瞬間だけ・無音の fail-open にしない）。
                 update = (f, w) ->
                     checked_ecast(Director.step(f, w))
                         |> (w1 -> checked_ecast(Director.confirm(f, w1)))
                         |> (w2 -> checked_ecast(Controls.applySfxTune(w2)))
                         |> (w3 -> checked_ecast(Controls.applyPiano(w3)))
-                        |> (w4 -> ActiveDocs.step(World.activeDocs(w4), w4)),
+                        |> (w4 -> SceneNotes.step(w4))
+                        |> (w5 -> ActiveDocs.step(World.activeDocs(w5), w5)),
                 view = (ctx, w) -> checked_ecast(View.frame(ctx, w)),
                 // 保存即反映で読み直す Doc たち（各 1 本の watchFile に展開される）。
                 // 部屋はファイルの数だけ並ぶので、表は Controls が組む。

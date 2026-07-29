@@ -116,6 +116,11 @@ mod World {
         // 白い瞬き・画面の揺れの残り秒（イベントシーンの口。0 なら画面には影も出ない）。
         flash = Float64,
         quake = Float64,
+        // 直前に演じ終えたシーンの報せ（飛ばしたカットとその理由。無ければ空）。
+        // Director.settle が格納し、SceneNotes.step が debug/ に書き出す —
+        // 実機でも脚本の誤りが無音で消えないため。
+        sceneNotes = List[String],
+        sceneNotesWritten = String,
         activeDocsWritten = String
     }
 
@@ -152,6 +157,7 @@ mod World {
           gaze = None, curtain = 0.0,
           heading = None, flash = 0.0, quake = 0.0,
           scenes = docs#scenes, scene = None, cue = "",
+          sceneNotes = Nil, sceneNotesWritten = "",
           activeDocsWritten = "" }
 
     /// ドット絵をテーマの色で解決して 1 枚のアトラスに焼く（純粋）。
@@ -177,22 +183,30 @@ mod World {
             { cell = declared#cell, prev = declared#cell, moveT = 1.0,
               restGauge = kind#soulRest, hops = 0, heading = None })
 
+    /// シーンの口（イベントシーンだけが触る演出の欄）をぜんぶ仕舞う:
+    /// 注視は追従へ、幕は上げ、向かい先は消し、瞬きと揺れは止める。
+    /// begin・stagedAt・withScenes・Director.settle が同じ列を写経しないための唯一の畳み方 —
+    /// 口が増えたらここへ 1 行足せば、仕舞い忘れの箇所が生まれない。
+    /// （initial だけはレコードを丸ごと組むので、ここを通れない — 同じ値を並べている。）
+    pub def restStage(w: World): World =
+        { gaze = None, curtain = 0.0, heading = None, flash = 0.0, quake = 0.0 | w }
+
     /// 出発点に置き直す（表紙から始めるとき・落ちたあと・部屋の Doc を差し替えたとき）。
     /// はじめの部屋のはじめのマスに立ち、こちらを向く。[遷移: Title→Play / Fallen→Play]
     /// 立った瞬間に女の子がひとりごとを言う（GameDoc#opening）— 廊下に投げ出された不安が
     /// 先に来るので、歩き出す前に言わせる。言葉が出ているあいだは足が止まる（talking の規則）。
     def begin(w: World): World =
         let room = Rooms.byIdOrFirst(w#rooms, w#game#startRoom);
-        { phase = Phase.Play,
-          map = room,
-          girl = w#game#start, prev = w#game#start, moveT = 1.0,
-          facing = Dir4.Down, steps = 0, walking = false,
-          risen = List.isEmpty(w#game#opening), wakeClock = 0.0, openingSaid = false,
-          held = Set.empty(), fired = Set.empty(), unlocked = Set.empty(),
-          torchLit = false, torchClock = 0.0,
-          soul = soulOf(room, w#kind, Set.empty()), dialog = UiDialog.closed(), spoken = 0,
-          scene = None, cue = w#game#prologue, curtain = 0.0,
-          heading = None, flash = 0.0, quake = 0.0 | w }
+        restStage(
+            { phase = Phase.Play,
+              map = room,
+              girl = w#game#start, prev = w#game#start, moveT = 1.0,
+              facing = Dir4.Down, steps = 0, walking = false,
+              risen = List.isEmpty(w#game#opening), wakeClock = 0.0, openingSaid = false,
+              held = Set.empty(), fired = Set.empty(), unlocked = Set.empty(),
+              torchLit = false, torchClock = 0.0,
+              soul = soulOf(room, w#kind, Set.empty()), dialog = UiDialog.closed(), spoken = 0,
+              scene = None, cue = w#game#prologue | w })
 
     /// イベントシーン（Cutscene）の始まりの状態に置く。部屋・立ちマス・向きを合わせ、
     /// **目覚めの振り付けを済ませた歩ける状態**（risen / openingSaid）で始める。
@@ -205,16 +219,16 @@ mod World {
                      holding: List[String], w: World): World =
         let room = Rooms.byIdOrFirst(w#rooms, spot#room);
         let held = holding |> List.foldLeft((acc, name) -> Set.insert(name, acc), w#held);
-        let placed = { map = room,
-                       phase = Phase.Play,
-                       risen = true, openingSaid = true, wakeClock = 0.0,
-                       walking = false, moveT = 1.0, facing = spot#facing,
-                       held = held,
-                       torchLit = Set.memberOf(lightItem(), held),
-                       soul = soulOf(room, w#kind, held),
-                       dialog = UiDialog.closed(), spoken = 0,
-                       gaze = None, curtain = 0.0, cue = "",
-                       heading = None, flash = 0.0, quake = 0.0 | w };
+        let placed = restStage(
+            { map = room,
+              phase = Phase.Play,
+              risen = true, openingSaid = true, wakeClock = 0.0,
+              walking = false, moveT = 1.0, facing = spot#facing,
+              held = held,
+              torchLit = Set.memberOf(lightItem(), held),
+              soul = soulOf(room, w#kind, held),
+              dialog = UiDialog.closed(), spoken = 0,
+              cue = "" | w });
         if (walkable(spot#cell, placed))
             { girl = spot#cell, prev = spot#cell | placed }
         else placed
@@ -944,8 +958,7 @@ mod World {
     /// イベントシーンの束の差し替え（保存即反映）。演じている最中のシーンは打ち切る —
     /// 古い脚本の続きを演じても、保存した人が見たいのは新しい脚本だから。
     pub def withScenes(scenes: List[CutsceneDoc.Doc], w: World): World =
-        { scenes = scenes, scene = None, curtain = 0.0,
-          heading = None, gaze = None | w }
+        restStage({ scenes = scenes, scene = None | w })
 
     /// 効果音のつまみの差し替え。音量（volume / master）は次のフレームから実行中の音に効く
     /// — 焼き直しも再起動も要らない（Audio.setVolume に渡すだけなので）。

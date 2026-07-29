@@ -25,7 +25,7 @@ mod Director {
         match w#scene {
             case Some(s) => {
                 let (s2, w2) = SceneSeq.tick(Cutscene.perform, idle, dt, s, w);
-                if (SceneSeq.done(s2)) settle(w2)
+                if (SceneSeq.done(s2)) settle(s2#notes, w2)
                 else { scene = Some(s2) | w2 }
             }
             case None => if (w#cue != "") start(w) else w
@@ -45,8 +45,10 @@ mod Director {
     def idle(dt: Float64, w: World.World): World.World =
         World.step(None, dt, w)
 
-    /// 演じ終わりの片付け: 幕を上げ、注視と意図を消し、操作をプレイヤーへ返す。
+    /// 演じ終わりの片付け: シーンの口を仕舞い（幕を上げ、注視と意図を消し）、
+    /// 操作をプレイヤーへ返す。演じながら残した報せ（飛ばしたカット）は World に
+    /// 格納する — 実機でも脚本の誤りが無音で消えない（SceneNotes.step が debug/ に書く）。
     /// （幕やカメラを残したまま終わる脚本を書いても、遊びが閉じ込められない。）
-    def settle(w: World.World): World.World =
-        { scene = None, curtain = 0.0, gaze = None, heading = None | w }
+    def settle(notes: List[String], w: World.World): World.World =
+        World.restStage({ scene = None, sceneNotes = List.reverse(notes) | w })
 }

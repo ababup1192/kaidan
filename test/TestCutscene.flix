@@ -140,4 +140,56 @@ mod TestCutscene {
         Assert.assertEq(
             expected = (Dir4.Down, Dir4.Left),
             (bare#facing, lit#facing))
+
+    // ══════════════════════════════════════════════════════
+    // Director(実機再生: 勝手に女の子が動き出し、終わると操作が返る)
+    // ══════════════════════════════════════════════════════
+
+    /// 合図とシーンが消えるまで Director を回す(暴走の安全弁つき)。
+    def playOut(n: Int32, w: World.World): World.World =
+        if (n <= 0 or (Option.isEmpty(w#scene) and w#cue == "")) w
+        else playOut(n - 1, Director.tick(Cutscene.dt(), w))
+
+    /// GameDoc の prologue にシーンの id を書いた World(実機の始まり方そのもの)。
+    def worldWithPrologue(script: CutsceneDoc.Doc): World.World =
+        let base = TestWorlds.neutral();
+        { game = { prologue = script#id | base#game },
+          scenes = script :: Nil | base }
+
+    @Test
+    def testPrologueScenePlaysItselfAndReturnsControl(): Unit \ Assert =
+        // GameDoc の prologue にシーンの id が書いてあると: 表紙の決定で合図(cue)が立ち、
+        // Director が入力なしで女の子を動かし(= イベントシーン)、
+        // 演じ終わると合図もシーンも消えて操作がプレイヤーへ返る。
+        // 期待のマスは脚本の WalkTo そのものから取る(数値を写経しない)。
+        let goal = { x = 5, y = 2 };
+        let script = { id = "op", start = { x = 2, y = 2 },
+                       cuts = { only = "", unless = "",
+                                cut = CutsceneDoc.Cut.WalkTo(
+                                    { cell = goal, dash = false, back = false,
+                                      waits = true }) } :: Nil
+                       | CutsceneDoc.defaults() };
+        let ended = playOut(3600, World.confirm(worldWithPrologue(script)));
+        Assert.assertEq(
+            expected = ((goal#x, goal#y), true, ""),
+            ((ended#girl#x, ended#girl#y), Option.isEmpty(ended#scene), ended#cue))
+
+    @Test
+    def testDirectorKeepsSkipNotes(): Unit \ Assert =
+        // 演じられないカット(板壁の中への歩き)を含むシーンを実機(Director)で演じ切ると、
+        // 飛ばした報せが World の sceneNotes に残る — 実機でも無音の fail-open にしない。
+        // きれいに演じ切ったシーンでは報せは空のまま。
+        let broken = { id = "op", start = { x = 2, y = 2 },
+                       cuts = { only = "", unless = "",
+                                cut = CutsceneDoc.Cut.WalkTo(
+                                    { cell = { x = 0, y = 0 }, dash = false, back = false,
+                                      waits = true }) } :: Nil
+                       | CutsceneDoc.defaults() };
+        let clean = { cuts = { only = "", unless = "",
+                               cut = CutsceneDoc.Cut.Face(Dir4.Left) } :: Nil | broken };
+        let badEnd = playOut(3600, World.confirm(worldWithPrologue(broken)));
+        let goodEnd = playOut(3600, World.confirm(worldWithPrologue(clean)));
+        Assert.assertEq(
+            expected = (1, Nil),
+            (List.length(badEnd#sceneNotes), goodEnd#sceneNotes))
 }
