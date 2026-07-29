@@ -10,7 +10,8 @@ mod TestWorlds {
             theme = ThemeDoc.defaults(), floor = FloorDoc.defaults(),
             sprites = PxSpriteDoc.empty(),
             terrain = TerrainDoc.defaults(),
-            sfxTune = { master = 1.0, sounds = Map.empty() }
+            sfxTune = { master = 1.0, sounds = Map.empty() },
+            scenes = Nil
         })
 
     /// 1 音のつまみだけを差し替えた World。

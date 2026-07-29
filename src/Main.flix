@@ -22,9 +22,11 @@ def main(): Unit \ IO =
                 // 同じ効果行へそろえる（部品側の ef は {} のまま保つ）。ActiveDocs は
                 // debug/active-docs.json に「表示中」を書くだけ（Studio のバッジ用・一覧が
                 // 変わった瞬間だけ書くので無駄な IO は走らない）。
+                // Director が先頭に立つ: イベントシーンの最中は入力を預かって脚本が
+                // キャラクターを動かし、ふだんは Controls(歩く・決定)へ流す。
                 update = (f, w) ->
-                    checked_ecast(Controls.step(f, w))
-                        |> (w1 -> checked_ecast(Controls.confirm(f, w1)))
+                    checked_ecast(Director.step(f, w))
+                        |> (w1 -> checked_ecast(Director.confirm(f, w1)))
                         |> (w2 -> checked_ecast(Controls.applySfxTune(w2)))
                         |> (w3 -> checked_ecast(Controls.applyPiano(w3)))
                         |> (w4 -> ActiveDocs.step(World.activeDocs(w4), w4)),

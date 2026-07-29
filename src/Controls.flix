@@ -41,11 +41,16 @@ mod Controls {
           floor = FloorDoc.load(FloorDoc.path()),
           sprites = PxSpriteDoc.load(World.spritePath()),
           terrain = TerrainDoc.load(World.terrainPath()),
-          sfxTune = SfxTuneDoc.load(SfxTuneDoc.path()) }
+          sfxTune = SfxTuneDoc.load(SfxTuneDoc.path()),
+          scenes = CutsceneDoc.paths() |> List.map(CutsceneDoc.load) }
 
     /// 部屋はどの 1 枚が保存されても束ごと読み直す（出口の行き先が always 解決するように）。
     pub def reloadRooms(w: World.World): World.World \ Fs.FileRead =
         World.withRooms(Rooms.load(), w)
+
+    /// イベントシーンの束を読み直す（どの脚本が保存されても束ごと — 部屋と同じ流儀）。
+    pub def reloadScenes(w: World.World): World.World \ Fs.FileRead =
+        World.withScenes(CutsceneDoc.paths() |> List.map(CutsceneDoc.load), w)
 
     pub def reloadGame(w: World.World): World.World \ Fs.FileRead =
         World.withGame(GameDoc.load(GameDoc.path()), w)
@@ -109,6 +114,8 @@ mod Controls {
     /// 部屋はファイルの数だけ watchFile を張り、どれが保存されても束ごと読み直す。
     pub def reloadTable(): List[(String, World.World -> World.World \ Fs.FileRead)] =
         List.append(
+            CutsceneDoc.paths() |> List.map(p -> (p, reloadScenes)),
+            List.append(
             Rooms.paths() |> List.map(p -> (p, reloadRooms)),
                (GameDoc.path(), reloadGame)
             :: (KindDoc.path(), reloadKind)
@@ -117,10 +124,10 @@ mod Controls {
             :: (World.spritePath(), reloadSprites)
             :: (World.terrainPath(), reloadTerrain)
             :: (SfxTuneDoc.path(), reloadSfxTune)
-            :: Nil)
+            :: Nil))
 
     /// F1: Doc を全部読み直す。
     pub def reloadAll(w: World.World): World.World \ Fs.FileRead =
-        w |> reloadRooms |> reloadGame |> reloadKind |> reloadTheme |> reloadFloor |> reloadSprites
+        w |> reloadRooms |> reloadScenes |> reloadGame |> reloadKind |> reloadTheme |> reloadFloor |> reloadSprites
           |> reloadTerrain |> reloadSfxTune
 }

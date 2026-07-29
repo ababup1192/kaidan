@@ -38,7 +38,8 @@ mod World {
         floor = FloorDoc.Doc,
         sprites = PxSpriteDoc.Doc,
         terrain = TerrainDoc.Doc,
-        sfxTune = { master = Float64, sounds = Map[String, SfxTuneDoc.Tune] }
+        sfxTune = { master = Float64, sounds = Map[String, SfxTuneDoc.Tune] },
+        scenes = List[CutsceneDoc.Doc]
     }
 
     /// 漂っている人魂。cell / prev / moveT は女の子と同じ「1 マスを渡る」表し方、
@@ -105,6 +106,13 @@ mod World {
         // 女の子の向かい先（イベントシーンが指す目的のマス）。押しっぱなしの入力と同じ
         // 規則で 1 歩ずつ歩き、着いたら消える。遊びの間は None のまま。
         heading = Option[Grid.Cell],
+        // 読み込んだイベントシーンの束と、演じている最中のシーンの進行状態。
+        // 進行を回すのは Director（World は状態を運ぶだけ — 演じ方は知らない）。
+        scenes = List[CutsceneDoc.Doc],
+        scene = Option[SceneSeq.State[CutsceneDoc.Guarded, Cutscene.Progress]],
+        // シーン開始の合図（始めたいシーンの id。空なら無し）。begin が GameDoc の
+        // prologue から立て、Director が拾って演じ始める。
+        cue = String,
         // 白い瞬き・画面の揺れの残り秒（イベントシーンの口。0 なら画面には影も出ない）。
         flash = Float64,
         quake = Float64,
@@ -143,6 +151,7 @@ mod World {
           dialog = UiDialog.closed(), spoken = 0,
           gaze = None, curtain = 0.0,
           heading = None, flash = 0.0, quake = 0.0,
+          scenes = docs#scenes, scene = None, cue = "",
           activeDocsWritten = "" }
 
     /// ドット絵をテーマの色で解決して 1 枚のアトラスに焼く（純粋）。
@@ -181,7 +190,9 @@ mod World {
           risen = List.isEmpty(w#game#opening), wakeClock = 0.0, openingSaid = false,
           held = Set.empty(), fired = Set.empty(), unlocked = Set.empty(),
           torchLit = false, torchClock = 0.0,
-          soul = soulOf(room, w#kind, Set.empty()), dialog = UiDialog.closed(), spoken = 0 | w }
+          soul = soulOf(room, w#kind, Set.empty()), dialog = UiDialog.closed(), spoken = 0,
+          scene = None, cue = w#game#prologue, curtain = 0.0,
+          heading = None, flash = 0.0, quake = 0.0 | w }
 
     /// イベントシーン（Cutscene）の始まりの状態に置く。部屋・立ちマス・向きを合わせ、
     /// **目覚めの振り付けを済ませた歩ける状態**（risen / openingSaid）で始める。
@@ -202,7 +213,7 @@ mod World {
                        torchLit = Set.memberOf(lightItem(), held),
                        soul = soulOf(room, w#kind, held),
                        dialog = UiDialog.closed(), spoken = 0,
-                       gaze = None, curtain = 0.0,
+                       gaze = None, curtain = 0.0, cue = "",
                        heading = None, flash = 0.0, quake = 0.0 | w };
         if (walkable(spot#cell, placed))
             { girl = spot#cell, prev = spot#cell | placed }
@@ -929,6 +940,12 @@ mod World {
           pxAtlasGen = w#pxAtlasGen + 1 | w }
 
     pub def withTerrain(terrain: TerrainDoc.Doc, w: World): World = { terrain = terrain | w }
+
+    /// イベントシーンの束の差し替え（保存即反映）。演じている最中のシーンは打ち切る —
+    /// 古い脚本の続きを演じても、保存した人が見たいのは新しい脚本だから。
+    pub def withScenes(scenes: List[CutsceneDoc.Doc], w: World): World =
+        { scenes = scenes, scene = None, curtain = 0.0,
+          heading = None, gaze = None | w }
 
     /// 効果音のつまみの差し替え。音量（volume / master）は次のフレームから実行中の音に効く
     /// — 焼き直しも再起動も要らない（Audio.setVolume に渡すだけなので）。
