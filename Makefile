@@ -17,6 +17,8 @@
 #   make font-candidates … atelier/fonts/*.ttf の候補を女の子の言葉の見本で debug/fonts/ に焼く
 #   make cutscene … イベントシーン(assets/*.cutscene.json)を debug/cutscene/ に焼く
 #   make cutscene-watch … 脚本の保存を見張って焼き直す(編集ループ用)
+#   make cutscene-server … 常駐の焼き係(2 回目からは秒単位。curl で頼む)
+#   make cutscene-grid … 各部屋を座標定規つきで debug/cutscene/grid/ に焼く
 #
 # Flix コンパイラはエンジンリポの bin/flix ラッパ経由で呼ぶ（devbox shell の外でも動く）。
 # ラッパが nix store の flix.jar 解決と JVM フラグ（-XstartOnFirstThread、test/Bake の
@@ -25,7 +27,7 @@
 ENGINE ?= /Users/abab/Desktop/flix_game_engine
 FLIX   := $(ENGINE)/bin/flix
 
-.PHONY: run debug test build check bake glow music gallery-sounds bake-server bench golden atelier-preview font-candidates palette lint-font analyze-sfx cutscene cutscene-watch
+.PHONY: run debug test build check bake glow music gallery-sounds bake-server bench golden atelier-preview font-candidates palette lint-font analyze-sfx cutscene cutscene-watch cutscene-server cutscene-grid
 
 run:
 	$(FLIX) run
@@ -114,6 +116,23 @@ atelier-preview:
 cutscene:
 	JAVA_TOOL_OPTIONS="-Djava.awt.headless=true" CUTSCENE_FILE="$(FILE)" \
 	  $(FLIX) run --entrypoint CutsceneBake.all
+
+# 常駐のイベントシーン焼き係(SfxPreview の bake-server と同じ流儀)。
+# 立ち上げ(コンパイル + JVM + フォント/アトラスの仕度)が 1 回で済むので、
+# 2 回目からは演じて焼く時間だけ = 秒単位で編集ループが回る。10 分放置で自分から終わる。
+# 使い方:
+#   make cutscene-server &   # 立ち上げ(初回は分の単位。listening が出たら準備完了)
+#   curl -X POST 'http://127.0.0.1:8792/cutscene?file=assets/prologue.cutscene.json'
+#   curl -X POST 'http://127.0.0.1:8792/cutscene'   # 全シーン
+# 応答は {"baked":[{"gif":…,"frames":…,"notes":[…]}]}(notes = 飛ばしたカットの報せ)。
+# ポートは CUTSCENE_PORT で変えられる(既定 8792)。
+cutscene-server:
+	JAVA_TOOL_OPTIONS="-Djava.awt.headless=true" $(FLIX) run --entrypoint CutscenePreview.main
+
+# 各部屋を座標定規つき(上端に x・左端に y の数字)で debug/cutscene/grid/ に焼く。
+# 脚本の start / at のマスを数える下敷き(golden の外)。
+cutscene-grid:
+	JAVA_TOOL_OPTIONS="-Djava.awt.headless=true" $(FLIX) run --entrypoint CutsceneBake.grid
 
 # 脚本の保存を見張り、変わったファイルだけ焼き直す(2 秒ごとのポーリング。Ctrl-C で止める)。
 # 検知は 2 秒だが、焼き直し 1 回はコンパイル込みで分の単位 — 待ちが要る。
