@@ -69,6 +69,7 @@
   },
   "cuts": {
    "kind": "list",
+   "oneOf": true,
    "label": "カット（上から順に演じる。1 カット = 1 つの鍵）",
    "fields": {
     "wait": {
