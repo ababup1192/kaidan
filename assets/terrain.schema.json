@@ -15,17 +15,17 @@
       "item": {
         "kind": "record",
         "fields": {
-          "char":      { "type": "text", "label": "rows の文字（1文字）", "order": 1, "required": true },
-          "name":      { "type": "text", "label": "名前（パレットに出る）", "order": 2, "required": true },
-          "fill":      { "type": "text", "label": "塗り（#rrggbb か @キー）", "order": 3, "required": true },
+          "char":      { "type": "text", "label": "rows の文字", "help": "1 文字だけ書く。", "order": 1, "required": true },
+          "name":      { "type": "text", "label": "名前", "help": "パレットに出る名前。", "order": 2, "required": true },
+          "fill":      { "type": "text", "label": "塗り", "help": "#rrggbb か @キー。", "order": 3, "required": true },
           "edge": {
             "type": { "record": {
-              "uniform": { "type": "text", "label": "一様な縁（これがあれば先勝ち）", "order": 1 },
+              "uniform": { "type": "text", "label": "一様な縁", "help": "これがあれば先勝ち。", "order": 1 },
               "top":     { "type": "text", "label": "上の縁", "order": 2 },
               "side":    { "type": "text", "label": "横の縁", "order": 3 },
               "shade":   { "type": "text", "label": "陰の縁", "order": 4 }
             } },
-            "label": "縁の色（uniform か top/side/shade。色は #rrggbb か @キー）", "order": 4
+            "label": "縁の色", "help": "uniform か top/side/shade で指定する。色は #rrggbb か @キー。", "order": 4
           },
           "edgeWidth": { "type": "float",  "label": "フチの太さ（px）", "order": 5, "min": 0, "max": 8, "default": 1.5 },
           "style":     { "type": { "enum": ["round", "square", "diamond", "mix"] }, "label": "角の形", "order": 6, "default": "mix" },
@@ -33,11 +33,11 @@
           "surface": {
             "type": { "list": { "record": {
               "preset": { "type": { "enum": ["sparkle", "scales", "bubble", "glow"] }, "label": "粒の種類", "order": 1, "required": true },
-              "color":  { "type": "text", "label": "粒の色（#rrggbb か @キー）", "order": 2, "required": true }
+              "color":  { "type": "text", "label": "粒の色", "help": "#rrggbb か @キー。", "order": 2, "required": true }
             } } },
-            "label": "表面の粒（プリセット+1色）", "order": 8
+            "label": "表面の粒", "help": "プリセット + 1 色で決める。", "order": 8
           },
-          "mottle": { "type": "float", "label": "セル別の明度ゆらぎ（耕した畑のパッチワーク。0 = なし）",
+          "mottle": { "type": "float", "label": "明度ゆらぎ", "help": "セル別の明度ゆらぎ。耕した畑のパッチワーク。0 = なし。",
                       "order": 9, "min": 0, "max": 0.5, "default": 0 },
           "height": {
             "type": { "record": {
@@ -46,7 +46,7 @@
               "shade":       { "type": "text",  "label": "落ち影の色", "order": 3 },
               "clipToFloor": { "type": "bool",  "label": "床で刈り取る", "order": 4, "default": true }
             } },
-            "label": "持ち上げ（宣言しなければ平ら）", "order": 10
+            "label": "持ち上げ", "help": "宣言しなければ平ら。", "order": 10
           }
         }
       }

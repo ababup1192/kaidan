@@ -12,25 +12,29 @@
   "id": {
    "kind": "field",
    "type": "text",
-   "label": "部屋の名前（出口の to が指す）",
+   "label": "部屋の id",
+   "help": "この部屋を指す名前。出口の to が指す。",
    "order": 2,
    "required": true
   },
   "name": {
    "kind": "field",
    "type": "text",
-   "label": "部屋の呼び名（人が読む用）",
+   "label": "呼び名",
+   "help": "部屋の呼び名（人が読む用）。",
    "order": 3
   },
   "rows": {
    "kind": "field",
    "type": "grid",
-   "label": "廊下の間取り（'#'=板壁 '.'=床板 'o'=穴）",
+   "label": "間取り",
+   "help": "廊下の間取り。'#'=板壁 '.'=床板 'o'=穴（知らない文字は床板）。",
    "order": 10
   },
   "props": {
    "kind": "list",
-   "label": "置く物（壁にかける物・階段・床に置く物・拾える物）",
+   "label": "置く物",
+   "help": "壁にかける物・階段・床に置く物・拾える物。",
    "fields": {
     "kind": {
      "type": {
@@ -69,20 +73,23 @@
        "key"
       ]
      },
-     "label": "何を（clock=振り子時計 / door=引き戸 / blackboard・blackboard2=黒板（板書ちがい）/ staffboard=五線譜の黒板 / portraitA・portraitB=作曲家の肖像画 / stairs=上り階段 / stairsDown=下り階段 / desk=児童の机 / chair=椅子 / podium=教卓 / cabinet=ランドセルの棚 / tank=水槽・pot=植木鉢・books=積んだ本・globe=地球儀・bucket=バケツ（どれも棚の上に載る）/ vase=花瓶 / piano=グランドピアノ / torch=懐中電灯（name を空か torch にしたときだけ明かりになる） / bench=実験台 / chemShelf=薬品棚 / bookshelf・bookshelf2=図書室の本棚（並びちがい）/ anatomy=人体模型 / flask=三角フラスコ・lamp=アルコールランプ・burner=ガスバーナー・rack=試験管立て（どれも実験台の天板に載る）/ key=落ちている鍵（決定キーで調べると取れる。name がその鍵の名前で、絵も name で引く）",
+     "label": "何を",
+     "help": "置く物の種類。clock=振り子時計 / door=引き戸 / blackboard・blackboard2=黒板（板書ちがい）/ staffboard=五線譜の黒板 / portraitA・portraitB=作曲家の肖像画 / stairs=上り階段 / stairsDown=下り階段 / desk=児童の机 / chair=椅子 / podium=教卓 / cabinet=ランドセルの棚 / tank=水槽・pot=植木鉢・books=積んだ本・globe=地球儀・bucket=バケツ（どれも棚の上に載る）/ vase=花瓶 / piano=グランドピアノ / torch=懐中電灯（name を空か torch にしたときだけ明かりになる） / bench=実験台 / chemShelf=薬品棚 / bookshelf・bookshelf2=図書室の本棚（並びちがい）/ anatomy=人体模型 / flask=三角フラスコ・lamp=アルコールランプ・burner=ガスバーナー・rack=試験管立て（どれも実験台の天板に載る）/ key=落ちている鍵（決定キーで調べると取れる。name がその鍵の名前で、絵も name で引く）",
      "order": 1,
      "required": true
     },
     "name": {
      "type": "text",
-     "label": "持ち物の名前（take を書けばどの kind でも使える。空なら kind そのものが名前になる。出口・人魂・仕掛けの needs と同じ名前で開く。同じ名前のドット絵があればその絵で描く。**明かりになるのは名前が torch の持ち物だけ** — 懐中電灯に別の名前を付けると暗い出口は開かない）",
+     "label": "持ち物の名前",
+     "help": "take を書けばどの kind でも使える。空なら kind そのものが名前になる。出口・人魂・仕掛けの needs と同じ名前で開く。同じ名前のドット絵があればその絵で描く。**明かりになるのは名前が torch の持ち物だけ** — 懐中電灯に別の名前を付けると暗い出口は開かない。",
      "order": 2
     },
     "lines": {
      "type": {
       "list": "text"
      },
-     "label": "手に入れた拍の言葉（空なら、明かり（torch）は kaidan.game.json の found・それ以外は keyFound に倒す）",
+     "label": "手に入れた言葉",
+     "help": "手に入れた拍の言葉。空なら、明かり（torch）は kaidan.game.json の found・それ以外は keyFound に倒す。",
      "order": 3
     },
     "take": {
@@ -94,7 +101,8 @@
        "enter"
       ]
      },
-     "label": "拾い方（空なら kind の既定に倒す。torch は踏んで拾う・key は調べて拾う・他の kind は拾えない）",
+     "label": "拾い方",
+     "help": "空なら kind の既定に倒す。torch は踏んで拾う・key は調べて拾う・他の kind は拾えない。",
      "order": 4
     },
     "x": {
@@ -106,7 +114,8 @@
     },
     "y": {
      "type": "int",
-     "label": "y（掛ける物と階段は板壁ぎわのマス・床に置く物は床のマス）",
+     "label": "y",
+     "help": "掛ける物と階段は板壁ぎわのマス・床に置く物は床のマス。",
      "order": 6,
      "min": 0,
      "required": true
@@ -115,7 +124,8 @@
   },
   "exits": {
    "kind": "list",
-   "label": "出口（踏むと別の部屋へ移る）",
+   "label": "出口",
+   "help": "踏むと別の部屋へ移る。",
    "fields": {
     "x": {
      "type": "int",
@@ -153,19 +163,22 @@
     },
     "needs": {
      "type": "text",
-     "label": "要る鍵の名前（空なら鍵いらず。持っていないと踏んでも移らず「かぎが かかってる」と出る）",
+     "label": "要る鍵",
+     "help": "要る鍵の名前。空なら鍵いらず。持っていないと踏んでも移らず「かぎが かかってる」と出る。",
      "order": 6
     },
     "needsLight": {
      "type": "bool",
-     "label": "明かりが要る（真なら懐中電灯を持つまで先へ行けない）",
+     "label": "明かりが要る",
+     "help": "真なら懐中電灯を持つまで先へ行けない。",
      "order": 7
     }
    }
   },
   "soul": {
    "kind": "record",
-   "label": "人魂（宣言しなければ居ない）",
+   "label": "人魂",
+   "help": "宣言しなければ居ない。",
    "fields": {
     "x": {
      "type": "int",
@@ -183,36 +196,42 @@
      "type": {
       "list": "text"
      },
-     "label": "話しかけたときの言葉（順に出て、最後まで行くと先頭へ戻る）",
+     "label": "人魂の言葉",
+     "help": "話しかけたときの言葉。順に出て、最後まで行くと先頭へ戻る。",
      "order": 3
     },
     "reply": {
      "type": {
       "list": "text"
      },
-     "label": "はじめて聞いたあとの女の子のひとこと（別の字で出る。空なら何も言わない）",
+     "label": "女の子の返し",
+     "help": "はじめて聞いたあとの女の子のひとこと。別の字で出る。空なら何も言わない。",
      "order": 4
     },
     "needs": {
      "type": "text",
-     "label": "この鍵を持つと道を空ける（空なら通せんぼしない。書くと人魂は漂わず、その場を守る）",
+     "label": "通す鍵",
+     "help": "この鍵を持つと道を空ける。空なら通せんぼしない。書くと人魂は漂わず、その場を守る。",
      "order": 5
     }
    }
   },
   "triggers": {
    "kind": "list",
-   "label": "マスの仕掛け（表であってスクリプトではない — 分岐・順序は書けない。needs が揃っていれば says の言葉と gives の持ち物が出る）",
+   "label": "マスの仕掛け",
+   "help": "マスに置く仕掛けの表。表であってスクリプトではない — 分岐・順序は書けない。needs が揃っていれば says の言葉と gives の持ち物が出る。",
    "fields": {
     "x": {
      "type": "int",
-     "label": "x（step / inspect の行は必須。enter はマスを見ないので書かない）",
+     "label": "x",
+     "help": "仕掛けを置くマスの x。step / inspect の行は必須。enter はマスを見ないので書かない。",
      "order": 1,
      "min": 0
     },
     "y": {
      "type": "int",
-     "label": "y（step / inspect の行は必須。enter はマスを見ないので書かない）",
+     "label": "y",
+     "help": "仕掛けを置くマスの y。step / inspect の行は必須。enter はマスを見ないので書かない。",
      "order": 2,
      "min": 0
     },
@@ -224,32 +243,39 @@
        "enter"
       ]
      },
-     "label": "発火のしかた（step=踏む / inspect=決定キーで調べる / enter=部屋に入った拍）。常に明示する — 欠け・未知の値は step に倒れる安全網はあるが、頼らない。step で起きるのは歩いて渡り切った拍だけ — 部屋に入って立った最初のマスでは起きない（入室の一言は enter の仕事）。出口のマスに置いた step の行も起きない（移りが勝つ）。enter はマスを見ないので x/y を書かなくてよく、1 部屋に 1 行まで。はじまりの部屋とやり直しの立ち上がりでは起きない",
+     "default": "step",
+     "label": "発火のしかた",
+     "help": "step=踏む / inspect=決定キーで調べる / enter=部屋に入った拍。常に明示する — 欠け・未知の値は step に倒れる安全網はあるが、頼らない。step で起きるのは歩いて渡り切った拍だけ — 部屋に入って立った最初のマスでは起きない（入室の一言は enter の仕事）。出口のマスに置いた step の行も起きない（移りが勝つ）。enter はマスを見ないので x/y を書かなくてよく、1 部屋に 1 行まで。はじまりの部屋とやり直しの立ち上がりでは起きない。",
      "order": 3,
      "required": true
     },
     "needs": {
      "type": "text",
-     "label": "この名前を持っていなければ何も起きない（空なら誰でも発火する）。gives と同じ名前を書くとその行は決して起きない — 持つ前は needs で止まり、持ったあとは発火済みと見なされるため",
+     "label": "要る持ち物",
+     "help": "この名前を持っていなければ何も起きない（空なら誰でも発火する）。gives と同じ名前を書くとその行は決して起きない — 持つ前は needs で止まり、持ったあとは発火済みと見なされるため。",
      "order": 4
     },
     "says": {
      "type": {
       "list": "text"
      },
-     "label": "needs が揃ったときに出る女の子の言葉",
+     "label": "出る言葉",
+     "help": "needs が揃ったときに出る女の子の言葉。",
      "order": 5
     },
     "gives": {
      "type": "text",
-     "label": "持ち物に入る名前（空なら何も渡さない）。needs と同じ名前は書かない（その行は決して起きない）。物を渡す行の「もう起きたか」は持ち物から導くので、once の名札は使わない",
+     "label": "渡す持ち物",
+     "help": "持ち物に入る名前（空なら何も渡さない）。needs と同じ名前は書かない（その行は決して起きない）。物を渡す行の「もう起きたか」は持ち物から導くので、once の名札は使わない。",
      "order": 6
     },
     "once": {
      "type": "bool",
-     "label": "一度きりか（真なら発火は一度きりで、以後は何も起きない）。常に明示する — 欠けたときだけ true に倒れる",
+     "label": "一度きり",
+     "help": "真なら発火は一度きりで、以後は何も起きない。常に明示する — 欠けたときだけ true に倒れる。",
      "order": 7,
-     "required": true
+     "required": true,
+     "default": true
     }
    }
   }

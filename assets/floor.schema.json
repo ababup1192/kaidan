@@ -5,7 +5,8 @@
     "plankWidth": {
       "kind": "field",
       "type": "float",
-      "label": "板 1 枚の幅（px。8 = 1 マスに 2 枚通る）",
+      "label": "板の幅",
+      "help": "板 1 枚の幅（px）。8 = 1 マスに 2 枚通る。",
       "order": 1,
       "min": 2,
       "max": 16,
@@ -14,7 +15,8 @@
     "plankMin": {
       "kind": "field",
       "type": "float",
-      "label": "板 1 枚の長さの下限（px。短くすると煉瓦積みに見えてくる）",
+      "label": "長さの下限",
+      "help": "板 1 枚の長さの下限（px）。短くすると煉瓦積みに見えてくる。",
       "order": 2,
       "min": 8,
       "max": 1024,
@@ -23,7 +25,8 @@
     "plankVar": {
       "kind": "field",
       "type": "float",
-      "label": "板の長さのばらつき（px。0 で全部同じ長さ）",
+      "label": "長さのばらつき",
+      "help": "板の長さのばらつき（px）。0 で全部同じ長さ。",
       "order": 3,
       "min": 0,
       "max": 1024,
@@ -32,7 +35,8 @@
     "tone": {
       "kind": "field",
       "type": "float",
-      "label": "板ごとの色みのばらつき（0 = 全部同じ色）",
+      "label": "色みのばらつき",
+      "help": "板ごとの色みのばらつき。0 = 全部同じ色。",
       "order": 4,
       "min": 0,
       "max": 1,
@@ -41,7 +45,8 @@
     "seam": {
       "kind": "field",
       "type": "float",
-      "label": "板と板の間の溝の暗さ",
+      "label": "溝の暗さ",
+      "help": "板と板の間の溝の暗さ。",
       "order": 5,
       "min": 0,
       "max": 1,
@@ -50,7 +55,8 @@
     "butt": {
       "kind": "field",
       "type": "float",
-      "label": "木口（板の端の縦線）の暗さ",
+      "label": "木口の暗さ",
+      "help": "木口（板の端の縦線）の暗さ。",
       "order": 6,
       "min": 0,
       "max": 1,

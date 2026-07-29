@@ -5,7 +5,8 @@
   "dark": {
    "kind": "field",
    "type": "color",
-   "label": "光の届かない闇（背景）",
+   "label": "背景の闇",
+   "help": "光の届かない闇。",
    "order": 1,
    "required": true
   },
@@ -33,21 +34,24 @@
   "candle": {
    "kind": "field",
    "type": "color",
-   "label": "灯りの暖色（掛け時計の真鍮・画面の文言）",
+   "label": "灯りの暖色",
+   "help": "掛け時計の真鍮・画面の文言にも使う。",
    "order": 5,
    "required": true
   },
   "torch": {
    "kind": "field",
    "type": "color",
-   "label": "懐中電灯の光（レンズの色もここから導く）",
+   "label": "懐中電灯の光",
+   "help": "レンズの色もここから導く。",
    "order": 6,
    "required": true
   },
   "torchShell": {
    "kind": "field",
    "type": "color",
-   "label": "懐中電灯の本体の赤（先の黒い筒はここから導く）",
+   "label": "懐中電灯の本体",
+   "help": "懐中電灯の本体の赤。先の黒い筒はここから導く。",
    "order": 7,
    "required": true
   },
@@ -103,7 +107,8 @@
   "plant": {
    "kind": "field",
    "type": "color",
-   "label": "草木の緑（鉢植え・水草）",
+   "label": "草木の緑",
+   "help": "鉢植え・水草。",
    "order": 12,
    "required": true
   },
@@ -117,21 +122,24 @@
   "soul": {
    "kind": "field",
    "type": "color",
-   "label": "人魂の青白い光",
+   "label": "人魂の芯",
+   "help": "人魂の青白い光。",
    "order": 17,
    "required": true
   },
   "blood": {
    "kind": "field",
    "type": "color",
-   "label": "人魂の言葉の赤（字の面。フチは暗くして導く）",
+   "label": "人魂の言葉",
+   "help": "人魂の言葉の赤。字の面の色で、フチは暗くして導く。",
    "order": 19,
    "required": true
   },
   "titleVeil": {
    "kind": "field",
    "type": "float",
-   "label": "表紙の幕の暗さ（0 = 素通し、1 = 真っ暗）",
+   "label": "表紙の幕",
+   "help": "表紙の幕の暗さ。0 = 素通し、1 = 真っ暗。",
    "order": 20,
    "min": 0,
    "max": 1,
@@ -140,7 +148,8 @@
   "fallenVeil": {
    "kind": "field",
    "type": "float",
-   "label": "落下画面の幕の暗さ（0 = 素通し、1 = 真っ暗）",
+   "label": "落下画面の幕",
+   "help": "落下画面の幕の暗さ。0 = 素通し、1 = 真っ暗。",
    "order": 21,
    "min": 0,
    "max": 1,
@@ -177,7 +186,8 @@
   "soulFlame": {
    "kind": "field",
    "type": "color",
-   "label": "人魂の炎の縁（濃い青）",
+   "label": "人魂の縁",
+   "help": "人魂の炎の縁（濃い青）。",
    "order": 18,
    "required": true
   }
