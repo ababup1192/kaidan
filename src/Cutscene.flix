@@ -41,7 +41,8 @@ mod Cutscene {
     def readPause(): Float64 = 0.9
 
     /// 暴走の安全弁: 1 シーンに許す最大のコマ数（30fps で 2 分）。
-    def maxFrames(): Int32 = 3600
+    /// pub なのは常駐の焼き係（CutscenePreview の 1 枚焼き）が同じ上限で回すため。
+    pub def maxFrames(): Int32 = 3600
 
     /// 脚本の始まりの状態に置く。部屋・立ちマス・向き・持ち物の宣言を World に渡し、
     /// **歩ける状態に整えるのは World 自身**（World.stagedAt — 目覚めの旗は World の
@@ -69,7 +70,8 @@ mod Cutscene {
           | SceneSeq.finalWorld(perform, idle, maxFrames(), dt(), doc#cuts, stage(doc, w0)) }
 
     /// カットが尽きたあとの 1 コマ（時間だけを流す。人魂は凍らせたまま）。
-    def idle(dtv: Float64, w: World.World): World.World =
+    /// pub なのは常駐の焼き係（CutscenePreview）が SceneSeq.tick を自前で回すため。
+    pub def idle(dtv: Float64, w: World.World): World.World =
         World.step(None, dtv, freezeSoul(w))
 
     // ── perform: カット 1 つを 1 コマ演じる（SceneSeq へ注入する唯一の関数） ──

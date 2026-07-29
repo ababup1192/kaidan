@@ -76,6 +76,7 @@ Flix コンパイラはエンジンリポの `bin/flix` ラッパ経由で呼ぶ
 | `make atelier-preview` | atelier/ の候補と assets/ の現行を debug/atelier/ に焼く |
 | `make cutscene` | イベントシーン（assets/*.cutscene.json）を debug/cutscene/ に GIF＋コマ別 PNG で焼く |
 | `make cutscene-watch` | 脚本の保存を見張って焼き直す（Ctrl-C で止める） |
+| `make cutscene-server` | 常駐の焼き係。`POST /cutscene?…&draft=1` で下書き GIF（速い）、`POST /cutscene/frame?…&cut=N` でカット N の最初の拍を PNG 1 枚 |
 
 ## 読む順（全体像のつかみ方）
 
