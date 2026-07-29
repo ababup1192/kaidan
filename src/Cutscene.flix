@@ -50,27 +50,12 @@ mod Cutscene {
 
     // ── 開始 ──
 
-    /// 脚本の始まりの状態に置く。部屋・立ちマス・向きを合わせ、**目覚めの振り付けを
-    /// 済ませた歩ける状態**（risen / openingSaid）で始める — ここを落とすと beginStep が
-    /// 全ての歩きを無視し、数秒後にひとりごとが勝手に開いて脚本が凍る。
-    /// 脚本が held を書いていれば持ち物に足して始める（懐中電灯を点けた後半の場面も
-    /// 焼ける）— 明かりは持っていれば点いた状態から、人魂も持ち物込みで起こし直す。
-    /// 立ちマスが板壁なら動かさない（fail-open — 誤りは画に見える）。
+    /// 脚本の始まりの状態に置く。部屋・立ちマス・向き・持ち物の宣言を World に渡し、
+    /// **歩ける状態に整えるのは World 自身**（World.stagedAt — 目覚めの旗は World の内臓
+    /// なので、ここからは触らない）。
     pub def stage(doc: CutsceneDoc.Doc, w0: World.World): (State, World.World) =
-        let room = Rooms.byIdOrFirst(w0#rooms, doc#room);
-        let held = doc#held |> List.foldLeft((acc, name) -> Set.insert(name, acc), w0#held);
-        let placed = { map = room,
-                       phase = World.Phase.Play,
-                       risen = true, openingSaid = true, wakeClock = 0.0,
-                       walking = false, moveT = 1.0, facing = doc#facing,
-                       held = held,
-                       torchLit = Set.memberOf(World.lightItem(), held),
-                       soul = World.soulOf(room, w0#kind, held),
-                       dialog = UiDialog.closed(), spoken = 0,
-                       gaze = None | w0 };
-        let stood = if (World.walkable(doc#start, placed))
-                        { girl = doc#start, prev = doc#start | placed }
-                    else placed;
+        let stood = World.stagedAt(
+            { room = doc#room, cell = doc#start, facing = doc#facing }, doc#held, w0);
         ({ cuts = doc#cuts, progress = Progress.Fresh, at = 1, notes = Nil }, stood)
 
     // ── 1 コマ進める ──
@@ -300,7 +285,7 @@ mod Cutscene {
                         if (pan <= 0.0)
                             (next(rest, s), World.step(None, dtv, { gaze = None | w }))
                         else
-                            tickPan(dtv, { origin = looking, goal = girlCenterOf(w),
+                            tickPan(dtv, { origin = looking, goal = World.girlBoardCenter(w),
                                            spent = 0.0, total = pan, back = true }, rest, s, w)
                 }
             case Progress.Panning(p) => tickPan(dtv, p, rest, s, w)
@@ -328,16 +313,8 @@ mod Cutscene {
     def focusOf(w: World.World): Vec2.Vec2 =
         match w#gaze {
             case Some(p) => p
-            case None    => girlCenterOf(w)
+            case None    => World.girlBoardCenter(w)
         }
-
-    /// 主人公の中心（盤の中の px。渡っている途中は渡り具合で補間する）。
-    def girlCenterOf(w: World.World): Vec2.Vec2 =
-        let t = World.tileSize();
-        let f = Float64.max(0.0, Float64.min(1.0, w#moveT));
-        let x = Int32.toFloat64(w#prev#x) + Int32.toFloat64(w#girl#x - w#prev#x) * f;
-        let y = Int32.toFloat64(w#prev#y) + Int32.toFloat64(w#girl#y - w#prev#y) * f;
-        { x = (x + 0.5) * t, y = (y + 0.5) * t }
 
     /// マスの中心（盤の中の px）。
     def boardCenterOf(cell: Grid.Cell): Vec2.Vec2 =

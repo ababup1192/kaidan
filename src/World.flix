@@ -170,6 +170,40 @@ mod World {
           torchLit = false, torchClock = 0.0,
           soul = soulOf(room, w#kind, Set.empty()), dialog = UiDialog.closed(), spoken = 0 | w }
 
+    /// イベントシーン（Cutscene）の始まりの状態に置く。部屋・立ちマス・向きを合わせ、
+    /// **目覚めの振り付けを済ませた歩ける状態**（risen / openingSaid）で始める。
+    /// この関数が World に居るのは、risen や openingSaid が「目覚め演出の内臓」だから —
+    /// 外から旗を立てさせると、目覚めの仕組みを変えた人がそこに気づけない。
+    /// holding は始めから持っている物（明かりは持っていれば点いた状態から。
+    /// needs 持ちの人魂もこの持ち物で退く）。立ちマスが板壁なら立ち位置は動かさない
+    /// （fail-open — 誤りは画に見える）。
+    pub def stagedAt(spot: { room = String, cell = Grid.Cell, facing = Dir4.Dir4 },
+                     holding: List[String], w: World): World =
+        let room = Rooms.byIdOrFirst(w#rooms, spot#room);
+        let held = holding |> List.foldLeft((acc, name) -> Set.insert(name, acc), w#held);
+        let placed = { map = room,
+                       phase = Phase.Play,
+                       risen = true, openingSaid = true, wakeClock = 0.0,
+                       walking = false, moveT = 1.0, facing = spot#facing,
+                       held = held,
+                       torchLit = Set.memberOf(lightItem(), held),
+                       soul = soulOf(room, w#kind, held),
+                       dialog = UiDialog.closed(), spoken = 0,
+                       gaze = None | w };
+        if (walkable(spot#cell, placed))
+            { girl = spot#cell, prev = spot#cell | placed }
+        else placed
+
+    /// 主人公の中心（盤の中の px。渡っている途中は渡り具合で補間する）。
+    /// カメラ（View.focusCenter）とイベントシーンのパンが**同じ点**を見るための唯一の式 —
+    /// ここを変えれば追従もパンの起点も一緒に動く。
+    pub def girlBoardCenter(w: World): Vec2.Vec2 =
+        let t = tileSize();
+        let f = Float64.max(0.0, Float64.min(1.0, w#moveT));
+        let x = Int32.toFloat64(w#prev#x) + Int32.toFloat64(w#girl#x - w#prev#x) * f;
+        let y = Int32.toFloat64(w#prev#y) + Int32.toFloat64(w#girl#y - w#prev#y) * f;
+        { x = (x + 0.5) * t, y = (y + 0.5) * t }
+
     /// いま画面に出ている Doc（project.json の editor 宣言 id → パス）。
     /// Studio の「表示中」バッジの材料（ActiveDocs.step が debug/ に名乗る）。
     /// 表紙と落下の幕でも廊下は幕の下に見えているので map / theme / sprite / terrain は常に表示中。

@@ -66,21 +66,13 @@ mod View {
     def focusCenter(w: World.World): Vec2.Vec2 =
         match w#gaze {
             case Some(p) => p
-            case None    => girlBoardCenter(w)
+            case None    => World.girlBoardCenter(w)
         }
 
     /// 1 軸ぶんの盤の置き場所。screen = 画面の幅、board = 盤の幅、at = 主人公の位置（盤の中）。
     def axisOrigin(screen: Float64, board: Float64, at: Float64): Float64 =
         if (board <= screen) (screen - board) / 2.0
         else Float64.max(screen - board, Float64.min(0.0, screen / 2.0 - at))
-
-    /// 主人公の中心（盤の中の座標。画面の位置合わせを使わないので boardOrigin から呼べる）。
-    def girlBoardCenter(w: World.World): Vec2.Vec2 =
-        let t = World.tileSize();
-        let f = Float64.max(0.0, Float64.min(1.0, w#moveT));
-        let x = Int32.toFloat64(w#prev#x) + (Int32.toFloat64(w#girl#x) - Int32.toFloat64(w#prev#x)) * f;
-        let y = Int32.toFloat64(w#prev#y) + (Int32.toFloat64(w#girl#y) - Int32.toFloat64(w#prev#y)) * f;
-        { x = (x + 0.5) * t, y = (y + 0.5) * t }
 
     /// 重なり順の帯。行ごとに 1 段ずつ z を刻むが、闇の幕（zVeil）の手前で刻みを止める。
     /// 行数がそのまま段数だと、行の多い部屋（化学室は 20 行）で一番手前の行が幕を越え、
