@@ -3,8 +3,8 @@
 //       debug/cutscene/frames/<id>/*.png（駒送りで細かく見る用）。
 // 場面は Cutscene.framesOf が演じた World のコマ列そのもの — 実機と同じ規則を通った絵になる。
 // 編集ループ: assets/*.cutscene.json を保存 → make cutscene → GIF を目視、を回す。
-// Bakery.bakeGif を使わないのは、あちらにフォントを渡す口が無いから — 女の子の言葉が
-// 既定フォント（毛筆）で焼かれて実機と食い違う。ここで renderToImageFonts を通して自作する。
+// 焼きは Bakery.bakeGifFonts — 女の子の言葉を実機と同じフォントで焼くため、
+// 既定フォントに加えて girlFont の本を渡す（renderPngFonts と同じ流儀）。
 mod CutsceneBake {
     import java.io.File
     import java.lang.System
@@ -26,7 +26,9 @@ mod CutsceneBake {
         chosenPaths() |> List.forEach(path -> {
             let (doc, warnings) = readScript(path);
             let played = Cutscene.framesOf(doc, w0);
-            bakeGifFonts(cfg, fonts, texInfo, ctx, played#frames, doc#id);
+            // 30fps のコマ列を 1 コマおきに間引いて GIF の 15fps に合わせる（stride = 2）。
+            discard Bakery.bakeGifFonts(cfg, fonts, played#frames, 2,
+                w -> Render.drawWith(texInfo, View.frame(ctx, w)), doc#id);
             println("baked: ${cfg#outDir}/${doc#id}.gif (${List.length(played#frames)} frames)");
             // 脚本の誤りは止めずに焼き切り、ここでまとめて報せる（無音の fail-open にしない）。
             List.append(warnings, played#notes)
@@ -54,23 +56,4 @@ mod CutsceneBake {
                                "JSON が読めないので既定(空のシーン)へ倒した" :: Nil)
             case Some(doc) => (doc, Nil)
         }
-
-    /// コマ列を 1 コマおきに間引き（30fps → GIF の 15fps）、複数フォントで描いて
-    /// GIF ＋ コマ別 PNG に焼く。Bakery.bakeGif の fonts 対応版（配管は同じ形）。
-    def bakeGifFonts(cfg: Bakery.BakeConfig, fonts: Map[String, SoftRaster.FontEntry],
-                     texInfo: String -> Option[GameEngine.TextureInfo],
-                     ctx: App.ViewCtx, frames: List[World.World], name: String): Unit \ IO =
-        let sampled = Bakery.every(2, frames);
-        let shots = sampled |> List.map(w -> {
-            let (drawables, polygons) = Render.drawWith(texInfo, View.frame(ctx, w));
-            SoftRaster.renderToImageFonts(
-                { drawables = drawables, polygons = polygons,
-                  design = cfg#design, scale = cfg#scale, background = cfg#background,
-                  texturePath = cfg#texturePath, fontTtf = cfg#fontTtf,
-                  fontAtlas = cfg#fontAtlas,
-                  outPath = "${cfg#outDir}/${name}.gif" },
-                Nil, fonts)
-        });
-        GifEncoder.encodeWithFrames(shots, cfg#gifDelayMs,
-            "${cfg#outDir}/${name}.gif", "${cfg#outDir}/frames/${name}")
 }
