@@ -1,7 +1,7 @@
 // CutsceneBake — イベントシーンを画面なしで GIF ＋ コマ別 PNG に焼く（golden の外）。
 // 実行: flix run --entrypoint CutsceneBake.all → debug/cutscene/<id>.gif と
 //       debug/cutscene/frames/<id>/*.png（駒送りで細かく見る用）。
-// 場面は Cutscene.frames が演じた World のコマ列そのもの — 実機と同じ規則を通った絵になる。
+// 場面は Cutscene.framesOf が演じた World のコマ列そのもの — 実機と同じ規則を通った絵になる。
 // 編集ループ: assets/*.cutscene.json を保存 → make cutscene → GIF を目視、を回す。
 // Bakery.bakeGif を使わないのは、あちらにフォントを渡す口が無いから — 女の子の言葉が
 // 既定フォント（毛筆）で焼かれて実機と食い違う。ここで renderToImageFonts を通して自作する。
@@ -25,7 +25,7 @@ mod CutsceneBake {
         let ctx = App.viewCtxOfFonts(atlas, Bake.fontsOf(atlas, girlEntry#atlas), Bake.design());
         chosenPaths() |> List.forEach(path -> {
             let (doc, warnings) = readScript(path);
-            let played = Cutscene.perform(doc, w0);
+            let played = Cutscene.framesOf(doc, w0);
             bakeGifFonts(cfg, fonts, texInfo, ctx, played#frames, doc#id);
             println("baked: ${cfg#outDir}/${doc#id}.gif (${List.length(played#frames)} frames)");
             // 脚本の誤りは止めずに焼き切り、ここでまとめて報せる（無音の fail-open にしない）。
