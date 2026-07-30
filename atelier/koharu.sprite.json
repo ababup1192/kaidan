@@ -1,0 +1,69 @@
+{
+ "version": 1,
+ "note": "採用前の24×32手打ち試作。画像原画はデザイン参照にだけ使い、自動縮小せず正面立ち姿1コマを直接整えた。いじると変わる所: frames.down1 の各文字が1画素。顔・髪留め・丸襟・スカートの順に少ない画素で特徴を残している。",
+ "paletteFile": "assets/kaidan.palette.json",
+ "entityId": "kaidan.sprites",
+ "legend": {
+  "e": "ink",
+  "+": "hairDeep",
+  "h": "hair",
+  "H": "hairLight",
+  "*": "hairShine",
+  "s": "skin",
+  "S": "skinShade",
+  "k": "blush",
+  "W": "keyWhite",
+  "D": "keyShade",
+  "n": "coat",
+  "N": "coatLight",
+  "r": "ribbon",
+  "b": "shoe",
+  "_": "shoeShade",
+  "l": "sock"
+ },
+ "sprites": {
+  "koharu": {
+   "note": "小春の正面立ち姿。栗色のボブ、赤い髪留め、生成りの丸襟ブラウス、紺のスカート、赤いストラップ靴。まずこの1コマの可愛さを確認してから歩行と他方向へ展開する。",
+   "anchor": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "frames": {
+    "down1": [
+     "........................",
+     "........................",
+     "........................",
+     "........................",
+     ".........eeeeeeeee......",
+     ".......e++hhhhhHrre.....",
+     "......ehhhhhhhhH_re.....",
+     "......hHHhhhhhhhHrhe....",
+     ".....ehH**hhhhHHhHH+....",
+     ".....+HHhh**Hh*Hh+++....",
+     ".....+hhhhhhhhhhh+++....",
+     ".....+hhhHhHHhHhh+++....",
+     "....+H++hHHSSHHh+Hhe....",
+     "....eS++sesssses+HHe....",
+     "....eH++sesskses+Hh.....",
+     ".....e++Sssssss*+++.....",
+     "......+eHS*sS*He+++.....",
+     "......ehWDHsSHDDe+e.....",
+     "......eDWDWssWWDDhe.....",
+     "......HWWDWWWWWDWDe.....",
+     "......HsDHWWWWWHDHe.....",
+     ".....+sSeDWWWWWDHSh.....",
+     ".....hsHHWWWWWWDSsH.....",
+     ".....hSHnNNNNNNNnSH.....",
+     ".....eenNNNNNNNNnH+.....",
+     "......eennnnNNnnne......",
+     ".......eeSsshssSee......",
+     "........eSsseSs*e.......",
+     "........elDDell_e.......",
+     "........ebbbb++e........",
+     "........ebbbb+..........",
+     ".........e++e..........."
+    ]
+   }
+  }
+ }
+}
