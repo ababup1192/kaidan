@@ -158,12 +158,16 @@ hosts:
 	@mkdir -p debug
 	@if curl -s -m 1 "http://127.0.0.1:$(CUTSCENE_PORT)/health" > /dev/null 2>&1; then \
 	  echo "cutscene 焼き係: 既に稼働中 (port $(CUTSCENE_PORT))"; \
+	elif pgrep -qf "make cutscene-server" 2>/dev/null; then \
+	  echo "cutscene 焼き係: 起こし中 (コンパイル待ち。debug/cutscene-server.log 参照)"; \
 	else \
 	  CUTSCENE_PORT=$(CUTSCENE_PORT) nohup $(MAKE) cutscene-server > debug/cutscene-server.log 2>&1 & \
 	  echo "cutscene 焼き係: 起こした (port $(CUTSCENE_PORT))。準備完了は debug/cutscene-server.log の listening を待つ"; \
 	fi
 	@if curl -s -m 1 "http://127.0.0.1:$(SFX_PORT)/health" > /dev/null 2>&1; then \
 	  echo "sfx 焼き係: 既に稼働中 (port $(SFX_PORT))"; \
+	elif pgrep -qf "make bake-server" 2>/dev/null; then \
+	  echo "sfx 焼き係: 起こし中 (コンパイル待ち。debug/bake-server.log 参照)"; \
 	else \
 	  BAKE_PORT=$(SFX_PORT) nohup $(MAKE) bake-server > debug/bake-server.log 2>&1 & \
 	  echo "sfx 焼き係: 起こした (port $(SFX_PORT))。準備完了は debug/bake-server.log の listening を待つ"; \

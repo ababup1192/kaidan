@@ -1,0 +1,2 @@
+cutscene 焼き係: 起こした (port 8792)。準備完了は debug/cutscene-server.log の listening を待つ
+sfx 焼き係: 起こした (port 8791)。準備完了は debug/bake-server.log の listening を待つ
