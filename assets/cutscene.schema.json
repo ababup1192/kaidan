@@ -12,7 +12,8 @@
   "id": {
    "kind": "field",
    "type": "text",
-   "label": "シーンの名前（焼いた GIF のファイル名になる）",
+   "label": "シーンの名前",
+   "hint": "焼いた GIF のファイル名になる",
    "order": 2,
    "required": true
   },
@@ -25,7 +26,8 @@
   "room": {
    "kind": "field",
    "type": "text",
-   "label": "始まりの部屋（*.map.json の id）",
+   "label": "始まりの部屋",
+   "hint": "*.map.json の id",
    "order": 4,
    "required": true
   },
@@ -64,7 +66,8 @@
    "type": {
     "list": "text"
    },
-   "label": "始めから持っている物の名前（torch を書けば明かりが点いた後半の場面から始められる。needs 持ちの人魂もこの持ち物で退く）",
+   "label": "始めから持っている物の名前",
+   "hint": "torch を書けば明かりが点いた後半の場面から始められる。needs 持ちの人魂もこの持ち物で退く",
    "order": 8
   },
   "cuts": {
@@ -74,12 +77,14 @@
    "fields": {
     "wait": {
      "type": "float",
-     "label": "待つ（秒。炎や人魂の光は生きたまま時間だけ流れる）",
+     "label": "待つ（秒）",
+     "hint": "炎や人魂の光は生きたまま時間だけ流れる",
      "order": 1
     },
     "walkTo": {
      "type": "object",
-     "label": "女の子が歩く先のマス {x, y}（経路はコードが間取りから導く。着けないマスならこのカットは飛ぶ。run: true を添えると走る＝1 段速い）",
+     "label": "歩く先のマス {x, y}",
+     "hint": "経路はコードが間取りから導く。着けないマスならこのカットは飛ぶ。run: true を添えると走る",
      "order": 2
     },
     "face": {
@@ -91,31 +96,37 @@
        "right"
       ]
      },
-     "label": "向きだけ変える（足は出さない）",
+     "label": "向きだけ変える",
+     "hint": "足は出さない",
      "order": 3
     },
     "say": {
      "type": {
       "list": "text"
      },
-     "label": "女の子の言葉（1 つ = 1 回の送り）",
+     "label": "女の子の言葉",
+     "hint": "1 つ = 1 回の送り",
      "order": 4
     },
     "soulSay": {
      "type": {
       "list": "text"
      },
-     "label": "人魂の言葉（赤字・毛筆で出る）",
+     "label": "人魂の言葉",
+     "hint": "赤字・毛筆で出る",
      "order": 5
     },
     "soulTo": {
      "type": "object",
-     "label": "人魂が滑る先のマス {x, y}（部屋に人魂が居なければ飛ぶ）",
+     "label": "人魂が滑る先のマス {x, y}",
+     "hint": "部屋に人魂が居なければ飛ぶ",
      "order": 6
     },
     "look": {
      "type": "object",
-     "label": "カメラが注視するマス {x, y}。look の先には光る物・仄見える物を仕込む — 何も無い闇への look は「間」として意図的に使う(画面は闇のままで、それが正しい挙動)",
+     "label": "カメラが注視するマス {x, y}",
+     "hint": "先には光る物・仄見える物を仕込む",
+     "help": "何も無い闇への look は「間」として意図的に使う(画面は闇のままで、それが正しい挙動)",
      "order": 7
     },
     "lookBack": {
@@ -125,22 +136,26 @@
     },
     "pan": {
      "type": "float",
-     "label": "カメラの滑りにかける秒（look / lookBack に添える。0 なら即）",
+     "label": "カメラの滑りの秒",
+     "hint": "look / lookBack に添える。0 なら即",
      "order": 9
     },
     "jump": {
      "type": "object",
-     "label": "別の部屋へ場面ごと移す {room, x, y, facing}",
+     "label": "別の部屋へ移す {room, x, y, facing}",
+     "hint": "場面ごと移す。場面転換は fade out → jump → fade in",
      "order": 10
     },
     "run": {
      "type": "bool",
-     "label": "走る（walkTo に添える。移動速度を 1 段上げる＝倍速）",
+     "label": "走る",
+     "hint": "walkTo に添える。移動速度を 1 段上げる＝倍速",
      "order": 11
     },
     "backTo": {
      "type": "object",
-     "label": "向きを変えずに後ずさる先のマス {x, y}（恐怖の対象から目を離さずに下がる）",
+     "label": "後ずさる先のマス {x, y}",
+     "hint": "向きを変えずに下がる — 恐怖の対象から目を離さない",
      "order": 12
     },
     "push": {
@@ -152,17 +167,20 @@
        "right"
       ]
      },
-     "label": "その向きの閉まった扉を押す（鍵があれば回り、無ければ「あかない」の言葉が出る）",
+     "label": "その向きの扉を押す",
+     "hint": "鍵があれば回り、無ければ「あかない」の言葉が出る",
      "order": 13
     },
     "soulAppear": {
      "type": "object",
-     "label": "人魂がふっと現れるマス {x, y}（板壁・女の子のマスには出せず飛ぶ）",
+     "label": "人魂が現れるマス {x, y}",
+     "hint": "板壁・女の子のマスには出せず飛ぶ",
      "order": 14
     },
     "soulVanish": {
      "type": "bool",
-     "label": "人魂がふっと消える（居なければ何も起きない）",
+     "label": "人魂が消える",
+     "hint": "居なければ何も起きない",
      "order": 15
     },
     "fade": {
@@ -172,37 +190,44 @@
        "in"
       ]
      },
-     "label": "幕: out=暗転する / in=明ける（secs を添えてかける秒を決める。場面転換は fade out → jump → fade in）",
+     "label": "幕（out=暗転 / in=明け）",
+     "hint": "secs でかける秒を決める。場面転換は fade out → jump → fade in",
      "order": 16
     },
     "secs": {
      "type": "float",
-     "label": "fade にかける秒（添え鍵。書かなければ 0.8）",
+     "label": "fade の秒",
+     "hint": "添え鍵。書かなければ 0.8",
      "order": 17
     },
     "noWait": {
      "type": "bool",
-     "label": "命じて待たない(walkTo / backTo / soulTo に添える。以後のカットと同時に動く — 同時進行はこれで作る)",
+     "label": "命じて待たない",
+     "hint": "walkTo / backTo / soulTo に添える。以後のカットと同時に動く — 同時進行はこれで作る",
      "order": 18
     },
     "flash": {
      "type": "float",
-     "label": "画面が白く瞬く(秒。雷・衝撃の印。減衰の形はコード側)",
+     "label": "画面が白く瞬く（秒）",
+     "hint": "雷・衝撃の印。減衰の形はコード側",
      "order": 19
     },
     "shake": {
      "type": "float",
-     "label": "画面が揺れる(秒。揺れ幅はコード側)",
+     "label": "画面が揺れる（秒）",
+     "hint": "揺れ幅はコード側",
      "order": 20
     },
     "only": {
      "type": "text",
-     "label": "この持ち物を持っている時だけ効く(条件行。分岐ではない — 効かない行は黙って飛ぶ)",
+     "label": "持っている時だけ効く",
+     "hint": "条件行。分岐ではない — 効かない行は黙って飛ぶ",
      "order": 21
     },
     "unless": {
      "type": "text",
-     "label": "この持ち物を持っている時は黙る(only の裏。同じ場面の持ち物ちがいの台本はこの 2 つで書き分ける)",
+     "label": "持っている時は黙る",
+     "hint": "only の裏。持ち物ちがいの台本はこの 2 つで書き分ける",
      "order": 22
     }
    }
