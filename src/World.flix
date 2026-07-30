@@ -58,7 +58,7 @@ mod World {
     /// ゲームの状態。map = いま居る部屋（部屋の id はここから引く。どの部屋かの唯一の権威）、
     /// girl = 渡り先のマス、prev = 渡り始めたマス、moveT = 渡り具合（0 = 出たところ、
     /// 1 = 着いた＝止まっている）、facing = 向き、steps = 歩いたマス数、
-    /// walking = いま足を動かしているか（コマは歩数で回す）、
+    /// walking = いま足を動かしているか、walkClock = 移動とは独立した歩行コマの時計、
     /// elapsed = 起動からの秒（炎の揺らぎと時計の針に使う）、
     /// held = 持ち物の名前（懐中電灯も鍵も同じ袋に入る）、
     /// fired = もう起きた仕掛けの名札（物をくれない、言葉だけの一度きりの行のため）。
@@ -83,6 +83,7 @@ mod World {
         facing = Dir4.Dir4,
         steps = Int32,
         walking = Bool,
+        walkClock = Float64,
         risen = Bool,
         wakeClock = Float64,
         openingSaid = Bool,
@@ -132,8 +133,6 @@ mod World {
     /// マスの 1 辺（px）。20×15 マスで画面がちょうど埋まる。
     pub def tileSize(): Float64 = 16.0
 
-    pub def spritePath(): String = "assets/kaidan.sprite.json"
-
     pub def terrainPath(): String = "assets/kaidan.terrain.json"
 
     /// ゲーム開始時の状態。表紙から始まる。
@@ -144,7 +143,7 @@ mod World {
           phase = Phase.Title,
           map = Rooms.byIdOrFirst(docs#rooms, docs#game#startRoom),
           girl = docs#game#start, prev = docs#game#start, moveT = 1.0,
-          facing = Dir4.Down, steps = 0, walking = false,
+          facing = Dir4.Down, steps = 0, walking = false, walkClock = 0.0,
           risen = false, wakeClock = 0.0, openingSaid = false,
           held = Set.empty(), fired = Set.empty(), unlocked = Set.empty(),
           torchLit = false, torchClock = 0.0,
@@ -201,7 +200,7 @@ mod World {
             { phase = Phase.Play,
               map = room,
               girl = w#game#start, prev = w#game#start, moveT = 1.0,
-              facing = Dir4.Down, steps = 0, walking = false,
+              facing = Dir4.Down, steps = 0, walking = false, walkClock = 0.0,
               risen = List.isEmpty(w#game#opening), wakeClock = 0.0, openingSaid = false,
               held = Set.empty(), fired = Set.empty(), unlocked = Set.empty(),
               torchLit = false, torchClock = 0.0,
@@ -223,7 +222,7 @@ mod World {
             { map = room,
               phase = Phase.Play,
               risen = true, openingSaid = true, wakeClock = 0.0,
-              walking = false, moveT = 1.0, facing = spot#facing,
+              walking = false, walkClock = 0.0, moveT = 1.0, facing = spot#facing,
               held = held,
               torchLit = Set.memberOf(lightItem(), held),
               soul = soulOf(room, w#kind, held),
@@ -253,7 +252,7 @@ mod World {
             :: ("game", GameDoc.path() :: Nil)
             :: ("theme", ThemeDoc.path() :: Nil)
             :: ("floor", FloorDoc.path() :: Nil)
-            :: ("sprite", spritePath() :: Nil)
+            :: ("sprite", Sprites.paths())
             :: ("terrain", terrainPath() :: Nil)
             :: ("sfxtune", SfxTuneDoc.path() :: Nil)
             :: Nil;
@@ -764,10 +763,12 @@ mod World {
             case _                            => w
         }
 
-    /// 足を動かしているか。渡っている間か向きが押されている間だけ真。
-    /// コマ送りは歩数で回すので、ここに時計は要らない。
-    def animate(direction: Option[Dir4.Dir4], _dt: Float64, w: World): World =
-        { walking = moving(w) or not Option.isEmpty(direction) | w }
+    /// 足を動かしているあいだだけ、移動とは別の時計を進める。
+    /// 止まったら中央コマへ戻すので、次の一歩も必ず立ち姿から始まる。
+    def animate(_direction: Option[Dir4.Dir4], dt: Float64, w: World): World =
+        let active = moving(w);
+        { walking = active,
+          walkClock = if (active) w#walkClock + dt else 0.0 | w }
 
     // ── 人魂の漂い（ゆっくり 1 マスずつ・向きは種から決まるので毎回同じ道をたどる） ──
 

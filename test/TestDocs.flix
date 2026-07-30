@@ -212,4 +212,19 @@ mod TestDocs {
         let greenFloor = ThemeDoc.resolver({ floor = { r = 0.0f32, g = 0.5f32, b = 0.0f32 } | d },
             "pitRim");
         Assert.assertEq(expected = (true, true), (brighter, greenFloor#g > greenFloor#r))
+
+    // ══════════════════════════════════════════════════════
+    // Sprites（ドット絵の束読み。ファイルをまたいで 1 つの Doc に畳めているか）
+    // ══════════════════════════════════════════════════════
+
+    @Test
+    def testSpritesMergesEveryFile(): Unit \ {Assert, IO} =
+        // paths() の各ファイルから 1 体ずつ、同じ Doc に揃うこと（並びと同じ順に
+        // hall / classroom / musicroom / chemroom / library / items / chars）。
+        // 揃っていないとその絵が黙って描かれなくなる（fail-open なので落ちずに消える）。
+        // 個々の絵の中身は golden と目視の仕事なので見ない。
+        let doc = run { Sprites.load() } with Fs.FileRead.runWithIO;
+        let want = "door" :: "tank" :: "piano" :: "flask" :: "bookshelf" :: "torch" :: "girl" :: Nil;
+        Assert.assertEq(expected = (List.length(Sprites.paths()), Nil),
+            (List.length(want), want |> List.filter(n -> not Map.memberOf(n, doc#sprites))))
 }

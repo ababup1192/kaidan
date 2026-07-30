@@ -1,0 +1,64 @@
+{
+ "version": 1,
+ "note": "元絵を参照して正面だけを作り直した24×32マスター候補。両手を服から分離した大きな色面にし、ディザ・孤立ノイズを使わない。",
+ "paletteFile": "assets/kaidan.palette.json",
+ "entityId": "kaidan.sprites",
+ "legend": {
+  "e": "ink",
+  "+": "hairDeep",
+  "h": "hair",
+  "H": "hairLight",
+  "s": "skin",
+  "S": "skinShade",
+  "d": "dress",
+  "D": "dressShade",
+  "W": "dressLight",
+  "b": "shoe",
+  "_": "shoeShade"
+ },
+ "sprites": {
+  "girl": {
+   "note": "正面立ちdown1だけの造形確認用。採用時はこの1枚を歩行の母体にする。",
+   "anchor": {
+    "x": 0,
+    "y": 0
+   },
+   "frames": {
+    "down1": [
+     "........................",
+     ".........ehhhhhWWW......",
+     ".......hhhhhhhhWWde.....",
+     "......hHHhhhhhhHddHh....",
+     ".....eHHHhhhhHHhhDdh....",
+     ".....hHHHHHHHHHhheHh....",
+     ".....hhhhhHHhHhhhehh....",
+     ".....hhhhhhhehhhhehh....",
+     "....hhhhHHHhhHehhhhh....",
+     "....HHhhHessHeShesee....",
+     "....HHhHdesssDshesee....",
+     "....eehHdssssDshehe.....",
+     ".....eheSsssssHee.......",
+     "......eDWHSsHDWHe.......",
+     "......dWWdsssWWWd.......",
+     ".....WWWDWWWWddWW.......",
+     ".....dWdDWWWWddWW.......",
+     ".....sssDWWWWdDss.......",
+     ".....ssdddWWdddsss......",
+     ".....ssWWWWWWWWdss......",
+     ".....sdWWWWWWWWWss......",
+     ".....s.WWWWWWWWWss......",
+     "......WWWWWWWWWW........",
+     "........sssdssd.........",
+     "........sss.sss.........",
+     "........sss.sss.........",
+     "........sss.sss.........",
+     "........WWW.WWW.........",
+     ".......bbbb.bbb.........",
+     ".......bbbb.bbbb........",
+     ".......bbb_.bbb_........",
+     "........................"
+    ]
+   }
+  }
+ }
+}

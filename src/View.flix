@@ -25,11 +25,10 @@ mod View {
     def zOverlayText(): Int32 = 42
     def zCurtain(): Int32 = 45
 
-    /// ドット絵の 1 文字を何 px で描くか。RPGツクール2000 のキャラは 1 コマ 24×32px
-    /// なので、24×32 の格子をそのまま 1 対 1 で描く。
+    /// ドット絵の1文字を何pxで描くか。24×32格子を1対1で描く。
     def px(): Int32 = 1
 
-    /// キャラのコマの寸法（RPGツクール2000 のキャラクターセット規格）。
+    /// 主人公のコマ寸法（RPGツクール2000標準の24×32）。
     def frameW(): Float64 = 24.0
     def frameH(): Float64 = 32.0
 
@@ -712,15 +711,15 @@ mod View {
         { x = center#x + length * RenderUtil.sinF(radians),
           y = center#y - length * RenderUtil.cosF(radians) }
 
-    // ── 女の子（RPGツクール2000 のキャラの置き方とコマ送り） ──
+    // ── 女の子（RPGツクール2000 24×32の置き方、3コマのコマ送り） ──
 
     /// 落ちたあとは描かない — 女の子は穴の下へ行ってしまった。
     /// 穴の上に立ったままだと「落ちた」に見えない。
     def girl(w: World.World): List[Render.PlacedItem] =
         if (w#phase == World.Phase.Fallen) Nil else standing(w)
 
-    /// コマ 24×32 の下端中央を、マスの下端中央に合わせる（ツクールのキャラの置き方）。
-    /// マスより横に 8px 広く・縦に 16px 高いので、頭は北隣のマスにはみ出す。
+    /// コマ24×32の下端中央を、マスの下端中央に合わせる（ツクールのキャラの置き方）。
+    /// 16pxマスより左右へ4pxずつ・上へ16pxはみ出す。
     /// 重なり順は足元の高さで決まる（Depth）ので、板壁の裾に近づくほど手前に出る。
     def standing(w: World.World): List[Render.PlacedItem] =
         let t = World.tileSize();
@@ -774,13 +773,18 @@ mod View {
         }
         else "wake0"
 
-    /// 歩きのコマ番号。1 マスの前後は立ち（1）、中央だけ踏み出し（0 または 2）。
-    /// 歩数ごとに出す足を替えるので、連続歩行は 1→0→1→2→1… になる。
-    /// 移動補間 moveT と同じ時計で送るため、進む速さを変えても足だけが滑らない。
+    /// 歩きのコマ番号。ツクール2000と同じく、移動補間とは別の時計で
+    /// 立ち→左足→立ち→右足を送る。標準速度では1コマ6フレーム、1マスは8フレームなので、
+    /// マス境界と足の切り替えが毎回重ならず、ロボットのような同じ着地を繰り返さない。
     def stepFrame(w: World.World): Int32 =
-        if (not World.moving(w) or w#moveT < 0.25 or w#moveT >= 0.75) 1
-        else if (Int32.modulo(w#steps, 2) == 0) 0
-        else 2
+        if (not World.moving(w)) 1
+        else {
+            let interval = Float64.max(0.001, KindDoc.animInterval(w#kind));
+            let ticks = Float64.floor(w#walkClock / interval)
+                |> Float64.tryToInt32 |> Option.getWithDefault(0);
+            let beat = Int32.modulo(ticks, 4);
+            if (beat == 1) 0 else if (beat == 3) 2 else 1
+        }
 
     // ── 闇の幕と懐中電灯の光 ──
 

@@ -1,0 +1,617 @@
+{
+ "version": 1,
+ "note": "廊下・共用の造作のドット絵（板壁と床板の粒、扉・階段・掛け時計、2種以上の部屋で使い回す調度）。1つの部屋にしか出ない調度はその部屋のファイルへ。",
+ "paletteFile": "assets/kaidan.palette.json",
+ "entityId": "kaidan.hall",
+ "legend": {
+  "e": "ink",
+  "f": "frame",
+  "x": "frameShade",
+  "p": "dial",
+  "g": "glass",
+  "c": "canvas",
+  "B": "board",
+  "K": "chalk",
+  "u": "soulFlame",
+  "q": "step",
+  "Q": "stepEdge",
+  "j": "stepFront",
+  "J": "stepShade",
+  "w": "wood",
+  "m": "woodLight",
+  "M": "woodShade",
+  "v": "water",
+  "V": "waterDeep",
+  "i": "waterLight",
+  "y": "porcelain",
+  "Y": "porcelainShade",
+  "R": "petal",
+  "N": "petalCore",
+  "L": "leaf",
+  "I": "keyWhite",
+  "5": "brass",
+  "7": "steelShade",
+  "8": "woodGrain",
+  "9": "leafLight",
+  "=": "deskTop",
+  "-": "deskTopShade",
+  "/": "deskTopDeep",
+  "|": "deskPipe",
+  "(": "deskPipeMid",
+  ")": "deskPipeLit",
+  "[": "deskPipeGlint",
+  "]": "deskPipeDeep",
+  "<": "podiumTop",
+  ">": "podiumTopLit",
+  "?": "podiumTopShade",
+  "!": "podiumPanel",
+  "@": "podiumPanelShade",
+  "#": "podiumFrame",
+  "%": "wallGrit",
+  "&": "wallGritLit",
+  "^": "floorLit",
+  ",": "floorDim"
+ },
+ "sprites": {
+  "wallDots": {
+   "note": "板壁のざらつき。市松に置いた 1px の粒を間引いたもの（線を引かない）。a/b/c は四方が壁のマス用、ai/bi/ci は床に面したマス用で、壁の丸い欠けからはみ出さないよう縁 3px を空けてある。どれを貼るかはマスの座標から決まる（毎回同じ模様になる）。",
+   "anchor": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "frames": {
+    "a": [
+     "....&.%.&.....&.",
+     ".%.&...%.%.&.%.&",
+     "....&...%.%...%.",
+     ".......&...&...%",
+     "%...&.%.&.&...&.",
+     ".&.%.%.%...%....",
+     "..&.......%.%.%.",
+     ".%...%.%.%.&.%..",
+     "......%.%.%...%.",
+     ".&.%.%...&......",
+     "%.%.%.&.%.......",
+     "...&.%.......%.&",
+     "%.%.%.....&.%.%.",
+     ".%.&.&.&...%.&.%",
+     "%...&.....%...%.",
+     ".........%.%.%.%"
+    ],
+    "b": [
+     "..........%...%.",
+     ".%...%.....&...%",
+     "%.%...%.%.%...%.",
+     ".........%.%...%",
+     "%.......&.&.%...",
+     ".%.%...&.....&..",
+     "%.....&.%.%...%.",
+     ".............&.%",
+     "..&.%.&.%.&.%...",
+     "...%.&.%.%.%.%.%",
+     "&...%.....%.%...",
+     ".&.%.....&...&.%",
+     "..%...%.%...&.&.",
+     ".%.%...%.%...%.%",
+     "%...&...%.&.&.&.",
+     "...%.&.....%.%.%"
+    ],
+    "c": [
+     "%.&.&.%.%.&.....",
+     ".&...%.%.%...%.%",
+     "%.&.&.&...&...%.",
+     ".&.%.%.&...&.%..",
+     "..%.%.%.%.......",
+     ".%.%.......%.&..",
+     "....%.%.%.&.....",
+     ".%.&.&..........",
+     "&.........&...&.",
+     ".....%.....%.%..",
+     "&.....%.%.%.....",
+     ".&.%.&.&...%...%",
+     "%.%.......%.....",
+     "...%.%.%.......%",
+     "%...%...%...%...",
+     ".%...&...%.%.%.%"
+    ],
+    "ai": [
+     "................",
+     "................",
+     "................",
+     ".......&...&....",
+     "....&.%.&.&.....",
+     "...%.%.%...%....",
+     "..........%.%...",
+     ".....%.%.%.&....",
+     "......%.%.%.....",
+     "...%.%...&......",
+     "....%.&.%.......",
+     "...&.%..........",
+     "....%.....&.%...",
+     "................",
+     "................",
+     "................"
+    ],
+    "bi": [
+     "................",
+     "................",
+     "................",
+     ".........%.%....",
+     "........&.&.%...",
+     "...%...&........",
+     "......&.%.%.....",
+     "................",
+     "....%.&.%.&.%...",
+     "...%.&.%.%.%....",
+     "....%.....%.%...",
+     "...%.....&......",
+     "......%.%...&...",
+     "................",
+     "................",
+     "................"
+    ],
+    "ci": [
+     "................",
+     "................",
+     "................",
+     "...%.%.&...&....",
+     "....%.%.%.......",
+     "...%.......%....",
+     "....%.%.%.&.....",
+     "...&.&..........",
+     "..........&.....",
+     ".....%.....%....",
+     "......%.%.%.....",
+     "...%.&.&...%....",
+     "..........%.....",
+     "................",
+     "................",
+     "................"
+    ]
+   }
+  },
+  "floorDots": {
+   "note": "床板のディザ。板 1 枚（8px）の上を明るい網、下を暗い網にして丸みを出し、中ほどに粒を少し散らす。1 マス = 1 枚で貼る（画素ごとに矩形を積むと重い）。3 種類あり、マスの座標から選ぶので毎回同じ模様になる。",
+   "anchor": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "frames": {
+    "a": [
+     "................",
+     ".^.^.^.^.^.^.^.^",
+     "..^...^...^...^.",
+     ".......,........",
+     "................",
+     ".^..............",
+     "..,...,...,...,.",
+     ".,.,.,.,.,.,.,.,",
+     "................",
+     ".^.^.^.^.^.^.^.^",
+     "..^...^...^...^.",
+     "................",
+     "..........^.....",
+     "...,.^..........",
+     "..,...,...,...,.",
+     ".,.,.,.,.,.,.,.,"
+    ],
+    "b": [
+     "................",
+     ".^.^.^.^.^.^.^.^",
+     "..^...^...^...^.",
+     "................",
+     "........^.^.....",
+     "................",
+     "..,...,...,...,.",
+     ".,.,.,.,.,.,.,.,",
+     "................",
+     ".^.^.^.^.^.^.^.^",
+     "..^...^...^...^.",
+     ".,.......,...^..",
+     "................",
+     "................",
+     "..,...,...,...,.",
+     ".,.,.,.,.,.,.,.,"
+    ],
+    "c": [
+     "................",
+     ".^.^.^.^.^.^.^.^",
+     "..^...^...^...^.",
+     ".^.....,...^....",
+     "................",
+     "................",
+     "..,...,...,...,.",
+     ".,.,.,.,.,.,.,.,",
+     "................",
+     ".^.^.^.^.^.^.^.^",
+     "..^...^...^...^.",
+     ".,.....^........",
+     "................",
+     "................",
+     "..,...,...,...,.",
+     ".,.,.,.,.,.,.,.,"
+    ]
+   }
+  },
+  "door": {
+   "note": "教室の引き戸。上半分は磨りガラス。踏むと廊下へ抜ける。",
+   "anchor": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "frames": {
+    "idle": [
+     ".ffffffffffffff.",
+     ".ffffffffffffff.",
+     ".fgggggxxgggggf.",
+     ".fgggggxxgggggf.",
+     ".fgggggxxgggggf.",
+     ".fgggggxxgggggf.",
+     ".fgggggxxgggggf.",
+     ".fgggggxxgggggf.",
+     ".fgggggxxgggggf.",
+     ".fgggggxxgggggf.",
+     ".fgggggxxgggggf.",
+     ".fgggggxxgggggf.",
+     ".fgggggxxgggggf.",
+     ".fgggggxxgggggf.",
+     ".ffffffffffffff.",
+     ".ffffffffffffff.",
+     ".fxxxxxffxxxxxf.",
+     ".fxxxxxffxxxxxf.",
+     ".fxxxxxffxxxxxf.",
+     ".fxxxxxffxxxxxf.",
+     ".fxxxxxffxxxxxf.",
+     ".fxxxxxffxxxxxf.",
+     ".fxxxxxffxxxxxf.",
+     ".fxxxxxffxxxxxf.",
+     ".ffffffffffffff.",
+     ".ffffffffffffff."
+    ]
+   }
+  },
+  "stairs": {
+   "anchor": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "frames": {
+    "idle": [
+     "jwwjj..............ww8ww",
+     "jw8wj.jw888qqqq88ww.wq88",
+     "w8qwj88qqmmQQQmmqq888q88",
+     "8qqwjw88qqmmmmmmq88w8qqq",
+     "8qqw..Mjwjwwwwwwwx..8mmq",
+     "8qmw.Mjjww8888wwwjM.8mqm",
+     "qmmw.ww888qqqqq888w.8mqm",
+     "qmmj8qqmQQQQQQQmmmqqwmqm",
+     "qqqjjww888qqqqq88wwwwmqq",
+     "8qmj.Mxjjwwwwwwwwjx..mqm",
+     "qqqw.MMjwwwwwwwwwjx..mqm",
+     "q8mjw888qqmmmmmq888w.m8m",
+     "88qw8qqmmQQQQQQQmmm88q8m",
+     "88qxjwjww8888888wwwj.mqm",
+     "88qj.Mxjwwwwwwwwwjx..qqq",
+     "w8qx.Mxwwwwwwwwwjjx..q8q",
+     "888jw888qqqmmmqqq88w.q88",
+     "w88w8qmmmQQQQQQQmmmq8888",
+     "w88xjjwww88qqq888wwjj888",
+     "ww8.JxxjjwwwwwwwjjjM.88w",
+     "ww8..JJMxxxjjjjjjxMJ.8ww",
+     "ww8.ww888qmmmmqqq88w.8ww",
+     "ww8w8qmmmQQQQQQQmmq888ww",
+     "jwwxxjwww8888888wwjj.8ww",
+     "jww.Mjwww88888wwwjjx.8ww",
+     "jww.jwwww888888wwwwx.wjw"
+    ]
+   },
+   "note": "階段（上りも下りも同じ 1 枚）。踏めるマスは 1 マスだが、段板を見せるために絵だけ 1.5 マス幅。行き先の暗さは View が影で傾ける。"
+  },
+  "clock": {
+   "note": "壁の振り子時計。針と振り子は View がこの絵の上に描く（時刻で動く）。",
+   "anchor": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "frames": {
+    "idle": [
+     ".......eeee.........",
+     "......ewwxxee.......",
+     "...eeewxxwMxweee....",
+     "..eewxMwxxxwMxwwe...",
+     ".ewxxwwwwwwwwwxxwe..",
+     "..xxgMMMgggMMMgMx...",
+     "..xxMwwwfffwwwMxx...",
+     "..wxxwfmpmpmfwxww...",
+     "..wwxf5ppppppfxww...",
+     "..wwxfppppppmmxww...",
+     "..www5ppppppp5www...",
+     "..wxwmmpppppmmwww...",
+     "..wxwmppppppp5xww...",
+     "..wwMwpppppppfMww...",
+     "..wwxxmpp5ppmxxww...",
+     "..wwxxwwmmmfwxxww...",
+     "..wwxxxgwwwgMxxww...",
+     "..wwwwwwwwwwwwxww...",
+     "..wwMxgeeeeegxMww...",
+     "..wxwMeeeeeeeMxww...",
+     "..wwxeeeeeeeeexww...",
+     "..wwxeeeeeeeeexww...",
+     "..wwxeeeeeeeeexww...",
+     "..wwxeeeeeeeeexww...",
+     "..wwxeeeeeeeeexww...",
+     "..wwxeeeeeeeeexww...",
+     "..wwxeeeeeeeeexww...",
+     "..xMxMMMMMMMMMxxx...",
+     ".xwwwwwwwwwwwwwwwx..",
+     "..gMMgMMMMMMMgMMg...",
+     "......gMwwwxg.......",
+     "........gxM........."
+    ]
+   }
+  },
+  "blackboard": {
+   "note": "教室の黒板（5 マスぶん）。木の枠に濃緑の板、チョーク受けに白・桃・青の 3 本が転がっている。",
+   "anchor": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "frames": {
+    "idle": [
+     "................................................................................",
+     "................................................................................",
+     ".ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff.",
+     ".ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff88.",
+     "wm8xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx8f.",
+     "wf8eBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBeff.",
+     "wf8eBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBeff.",
+     "wfweBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBeff.",
+     "wfweBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBeff.",
+     "wmweBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBeff.",
+     "wmweBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBeff.",
+     "wmweBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBeff.",
+     "wfweBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBeff.",
+     "wfweBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBeff.",
+     "wfweBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBeff.",
+     "wf8eBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBeff.",
+     "wm8eBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBeff.",
+     "wm8eBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBeff.",
+     "wm8eBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBeff.",
+     "wm8eBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBeff.",
+     "wfweBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBeff.",
+     "wfweBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBeff.",
+     "wfweBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBeff.",
+     "wfweBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBeff.",
+     "w88wwwmKKKKKw8RRRRRww)))))wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww88w",
+     "8mmmmmffffffmffffffmfffffmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmw",
+     "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+     ".xMMMMMxMMMMMMxMMxMMxMMMMMxMMMMxxxxxxxxxxxMMxxMMMMMxxMMxxxMMxxxxMMMxxxxMxxxxxxx."
+    ]
+   }
+  },
+  "desk": {
+   "anchor": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "frames": {
+    "idle": [
+     "........................",
+     "........................",
+     "./////////////////////..",
+     "/=====================/.",
+     "/=====================/.",
+     "/=====================/.",
+     "/=====-----------=====-.",
+     "/===--===========--===/.",
+     "/////==[[)))))[[==/////.",
+     ".||]/=[(-------([=/]||..",
+     ".()|/=[|=======|[=/|))..",
+     ".))|/=[|=======|[=/|))..",
+     ".))]]][]///////])]]]))..",
+     ".))|.][/-------/[].|))..",
+     ".))|]-[-=======-[-/|))..",
+     ".))]]=[=========[=]]))..",
+     ".))||/)/-------/)/||))..",
+     ".))]]])]]]]]]]]])]]]))..",
+     ".))](|[|(((((((|[|(]()..",
+     ".)(|)|[|(((((((|[|)|()..",
+     ".||()|[|]|||||]|[|)(||..",
+     ".]]()|[|)))))))|[|)(]].."
+    ]
+   },
+   "note": "生徒の机（椅子を差し込んだ姿で 1 つの物）。天板は木目、脚は白い金属パイプ。"
+  },
+  "chair": {
+   "note": "音楽室の椅子（机の無い単独の椅子）。",
+   "anchor": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "frames": {
+    "idle": [
+     "....................",
+     ".]//]//]//////////].",
+     "]--==============--]",
+     "]-================-/",
+     "]-=[)||||||||||()=-/",
+     "]-))|==========|()-/",
+     "]-))|==========|()-]",
+     "]/()]----------/()/]",
+     ".]()////////////((].",
+     ".|))/==========-))|.",
+     ".-================-.",
+     ".]||////////////||].",
+     ".]||]]]]]]]]]]]]||].",
+     ".|((]]]]]]]]]]]]((|.",
+     ".|((]..........]((|.",
+     ".|))|..........|()|.",
+     ".|((|..........|((|.",
+     ".]]]]..........]]]]."
+    ]
+   }
+  },
+  "cabinet": {
+   "anchor": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "frames": {
+    "idle": [
+     "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+     "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+     "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+     "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+     "wwMMMMMMMMMMMMMMwMMMMMMMMMMMMMMwMMMMMMMMMMMMMMww",
+     "wwMJJJJJJJJJJJJMwMJJJJJJJJJJJJMwMJJJJJJJJJJJJMww",
+     "wwMJJJJJJJJJJJJMwMJJJJJJJJJJJJMwMJJJJJJJJJJJJMww",
+     "wwMJJJJJJJJJJJJMwMJJJJJJJJJJJJMwMJJJJJJJJJJJJMww",
+     "wwMJJJJJJJJJJJJMwMJJJJJJJJJJJJMwMJJJJJJJJJJJJMww",
+     "wwMJJJJJJJJJJJJMwMJJJJJJJJJJJJMwMJJJJJJJJJJJJMww",
+     "wwMJJJJJJJJJJJJMwMJJJJJJJJJJJJMwMJJJJJJJJJJJJMww",
+     "wwMJJJJJJJJJJJJMwMJJJJJJJJJJJJMwMJJJJJJJJJJJJMww",
+     "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+     "wwMMMMMMMMMMMMMMwMMMMMMMMMMMMMMwMMMMMMMMMMMMMMww",
+     "wwMJJJJJJJJJJJJMwMJJJJJJJJJJJJMwMJJJJJJJJJJJJMww",
+     "wwMJJJJJJJJJJJJMwMJJJJJJJJJJJJMwMJJJJJJJJJJJJMww",
+     "wwMJJJJJJJJJJJJMwMJJJJJJJJJJJJMwMJJJJJJJJJJJJMww",
+     "wwMJJJJJJJJJJJJMwMJJJJJJJJJJJJMwMJJJJJJJJJJJJMww",
+     "wwMJJJJJJJJJJJJMwMJJJJJJJJJJJJMwMJJJJJJJJJJJJMww",
+     "wwMJJJJJJJJJJJJMwMJJJJJJJJJJJJMwMJJJJJJJJJJJJMww",
+     "wwMJJJJJJJJJJJJMwMJJJJJJJJJJJJMwMJJJJJJJJJJJJMww",
+     "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+     "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+     "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM"
+    ]
+   }
+  },
+  "podium": {
+   "anchor": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "frames": {
+    "idle": [
+     "################################",
+     "?<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<?",
+     "<<<<<<<<<>>><>>>>><>><<<<<<<<<<<",
+     "<>>>>>>>>>>>>>>>>>>>>>>>>>>>>>><",
+     "????????????????????????????????",
+     "################################",
+     ".#?@@@@@@@@@@@@@@@@@@@@@@@@@@@..",
+     ".#@!!!!!!!!!!!!!!!!!!!!!!!!!!@..",
+     ".#@!!!!!!!!!!!!!!!!!!!!!!!!!!@..",
+     ".#@!!!!!!!!!!!!!!!!!!!!!!!!!!@..",
+     ".#@!!!!!!!!!!!!!!!!!!!!!!!!!!@..",
+     ".#@!!!!!!!!!!!!!!!!!!!!!!!!!!@..",
+     ".#@!!!!!!!!!!!!!!!!!!!!!!!!!!@..",
+     ".#@!!!!!!!!!!!!!!!!!!!!!!!!!!@..",
+     ".#@!!!!!!!!!!!!!!!!!!!!!!!!!!@..",
+     ".#@!!!!!!!!!!!!!!!!!!!!!!!!!!@..",
+     ".#@!!!!!!!!!!!!!!!!!!!!!!!!!!@..",
+     ".#@!!!!!!!!!!!!!!!!!!!!!!!!!!@..",
+     ".#@!!!!!!!!!!!!!!!!!!!!!!!!!!@..",
+     ".#@!!!!!!!!!!!!!!!!!!!!!!!!!!@..",
+     ".#@!!!!!!!!!!!!!!!!!!!!!!!!!!@..",
+     ".#@!!!!!!!!!!!!!!!!!!!!!!!!!!@..",
+     ".#@!!!!!!!!!!!!!!!!!!!!!!!!!!@..",
+     ".#@@@@@@@@@@@@@@@@@@@@@@@@@@@@..",
+     ".#@#........................#@..",
+     ".#@#........................#@..",
+     ".#@#........................#@..",
+     ".#@#........................#@..",
+     ".#?#........................#@..",
+     ".###........................##..",
+     ".##..........................#..",
+     ".##..........................##."
+    ]
+   },
+   "note": "教卓。黒い枠と白い金属板、天板だけが木。"
+  },
+  "vase": {
+   "anchor": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "frames": {
+    "idle": [
+     ".......RRR..",
+     "..RRR.RRNRR.",
+     ".RRNRR.RRR..",
+     "..RRRL.L....",
+     "...LRLL.....",
+     "...RLLLR....",
+     "....LLR.....",
+     "....LL......",
+     "....LL......",
+     "....LL......",
+     "...YYYYYY...",
+     "....yyyY....",
+     "...yyyyyY...",
+     "..yyyyyyYY..",
+     "..yyyyyyYY..",
+     "..yyyyyyYY..",
+     "..yyyyyyYY..",
+     "...yyyyYY...",
+     "...yyyyYY...",
+     "....yyYY....",
+     "....yyYY....",
+     "....YYYY...."
+    ]
+   }
+  },
+  "books": {
+   "anchor": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "frames": {
+    "idle": [
+     "................",
+     "...uIIIIIIIIIu..",
+     "..uuuuuuuuuuuuu.",
+     "...MMMMMMMMMMM..",
+     "..cIIIIIIIIIIIIc",
+     "..cccccccccccccc",
+     "..MMMMMMMMMMMMMM",
+     "RIIIIIIIIIIIIR..",
+     "RRRRRRRRRRRRRR..",
+     "MMMMMMMMMMMMMM..",
+     ".BIIIIIIIIIIIIB.",
+     ".BBBBBBBBBBBBBB.",
+     ".MMMMMMMMMMMMMM."
+    ]
+   }
+  },
+  "globe": {
+   "anchor": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "frames": {
+    "idle": [
+     "....Ve..........",
+     "...77Veeee......",
+     ".VvVVVvvLvvV....",
+     ".vV7LL99LvivVe..",
+     "V7VLL999viivvLe.",
+     "7VVL99viiii9vLV.",
+     "7VvLvviiiii9ivve",
+     "VVvvvvviiii99LLV",
+     "VVvvvviiiii9LLLV",
+     "VVvvvL99vvvvvLvV",
+     "7VvvvLLLLvvvvLvV",
+     "VeVvvvLLLvvvvLV.",
+     "eVVvvvvLvvvvvVe.",
+     ".eVVVvvvvvvVVe..",
+     "..eV7VVVVVV7e...",
+     "....eVVVVVee....",
+     "......eVV.......",
+     "....MMMwwMwe....",
+     "...eMMwwwwwMe...",
+     "....eeeMMMee...."
+    ]
+   }
+  }
+ }
+}

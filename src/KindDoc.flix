@@ -55,6 +55,13 @@ mod KindDoc {
     pub def secondsPerTile(doc: Doc): Float64 =
         secondsPerStep(doc#moveSpeed)
 
+    /// 歩行グラフィックを 1 コマ送る間隔。移動速度 1〜6 をツクール2000の
+    /// 15 / 12 / 9 / 6 / 3 / 1 フレームへ対応させる。標準の速度4なら0.1秒。
+    /// マスを渡る時計とは分けるので、8フレームの着地ごとに同じ足へ戻らない。
+    pub def animInterval(doc: Doc): Float64 =
+        let table = 15.0 :: 12.0 :: 9.0 :: 6.0 :: 3.0 :: 1.0 :: Nil;
+        (List.nth(speedStep(doc#moveSpeed) - 1, table) |> Option.getWithDefault(6.0)) / fps()
+
     /// 人魂が 1 マス漂うのにかかる秒数。
     pub def soulSecondsPerTile(doc: Doc): Float64 =
         secondsPerStep(doc#soulSpeed)

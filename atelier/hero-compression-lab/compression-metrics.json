@@ -1,0 +1,142 @@
+{
+ "pixelFixerBox": {
+  "reconstructionError": 0.073819,
+  "isolatedPixels": 15,
+  "opaquePixels": 384,
+  "components": 1,
+  "colorsUsed": 13,
+  "semanticPixels": {
+   "hair": 102,
+   "skin": 42,
+   "white": 44,
+   "accent": 11,
+   "shoe": 3
+  }
+ },
+ "nearest": {
+  "reconstructionError": 0.101099,
+  "isolatedPixels": 53,
+  "opaquePixels": 370,
+  "components": 1,
+  "colorsUsed": 14,
+  "semanticPixels": {
+   "hair": 69,
+   "skin": 32,
+   "white": 70,
+   "accent": 5,
+   "shoe": 7
+  }
+ },
+ "boxArea": {
+  "reconstructionError": 0.0,
+  "isolatedPixels": 52,
+  "opaquePixels": 386,
+  "components": 1,
+  "colorsUsed": 14,
+  "semanticPixels": {
+   "hair": 87,
+   "skin": 33,
+   "white": 44,
+   "accent": 13,
+   "shoe": 3
+  }
+ },
+ "lanczos": {
+  "reconstructionError": 0.023817,
+  "isolatedPixels": 60,
+  "opaquePixels": 387,
+  "components": 1,
+  "colorsUsed": 14,
+  "semanticPixels": {
+   "hair": 88,
+   "skin": 35,
+   "white": 46,
+   "accent": 13,
+   "shoe": 3
+  }
+ },
+ "sobelEdge": {
+  "reconstructionError": 0.064341,
+  "isolatedPixels": 9,
+  "opaquePixels": 397,
+  "components": 1,
+  "colorsUsed": 13,
+  "semanticPixels": {
+   "hair": 73,
+   "skin": 51,
+   "white": 74,
+   "accent": 6,
+   "shoe": 6
+  }
+ },
+ "bilateralCell": {
+  "reconstructionError": 0.065289,
+  "isolatedPixels": 6,
+  "opaquePixels": 397,
+  "components": 1,
+  "colorsUsed": 14,
+  "semanticPixels": {
+   "hair": 77,
+   "skin": 51,
+   "white": 78,
+   "accent": 7,
+   "shoe": 7
+  }
+ },
+ "semanticMajority": {
+  "reconstructionError": 0.0616,
+  "isolatedPixels": 27,
+  "opaquePixels": 397,
+  "components": 1,
+  "colorsUsed": 12,
+  "semanticPixels": {
+   "hair": 70,
+   "skin": 38,
+   "white": 85,
+   "accent": 9,
+   "shoe": 8
+  }
+ },
+ "multiOffset": {
+  "reconstructionError": 0.104589,
+  "isolatedPixels": 13,
+  "opaquePixels": 373,
+  "components": 1,
+  "colorsUsed": 13,
+  "semanticPixels": {
+   "hair": 66,
+   "skin": 34,
+   "white": 73,
+   "accent": 9,
+   "shoe": 8
+  }
+ },
+ "superpixelHybrid": {
+  "reconstructionError": 0.070501,
+  "isolatedPixels": 30,
+  "opaquePixels": 399,
+  "components": 1,
+  "colorsUsed": 14,
+  "semanticPixels": {
+   "hair": 79,
+   "skin": 36,
+   "white": 64,
+   "accent": 11,
+   "shoe": 3
+  }
+ },
+ "annealed": {
+  "reconstructionError": 0.048475,
+  "isolatedPixels": 32,
+  "opaquePixels": 397,
+  "components": 1,
+  "colorsUsed": 13,
+  "semanticPixels": {
+   "hair": 92,
+   "skin": 33,
+   "white": 78,
+   "accent": 21,
+   "shoe": 8
+  }
+ }
+}

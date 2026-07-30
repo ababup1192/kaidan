@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """支給されたキャラ画像（拡大・ぼけあり）を、うちのスプライト Doc に取り込む。
 
-    python3 tools/import_charset.py            # 変換して assets/kaidan.sprite.json を書き換える
+    python3 tools/import_charset.py            # 変換して assets/chars.sprite.json を書き換える
     python3 tools/import_charset.py --dry      # 書き換えずに確認用 PNG（debug/）だけ出す
     python3 tools/import_charset.py --height 28
 
@@ -29,7 +29,7 @@ from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'atelier', 'girl')
-SPRITE = os.path.join(ROOT, 'assets', 'kaidan.sprite.json')
+SPRITE = os.path.join(ROOT, 'assets', 'chars.sprite.json')
 THEME = os.path.join(ROOT, 'assets', 'kaidan.theme.json')
 DEBUG = os.path.join(ROOT, 'debug')
 CELL_W, CELL_H = 24, 32          # ツクール2000 のキャラ 1 コマ
@@ -284,7 +284,7 @@ def main():
     doc['legend'].update({'+': 'hairDeep', '*': 'hairShine', '_': 'shoeShade'})
     doc['sprites']['girl']['frames'] = frames
     json.dump(doc, open(SPRITE, 'w'), ensure_ascii=False, indent=1)
-    print('assets/kaidan.sprite.json の girl を差し替えた')
+    print('assets/chars.sprite.json の girl を差し替えた')
 
 
 if __name__ == '__main__':

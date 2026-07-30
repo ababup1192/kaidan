@@ -1,0 +1,346 @@
+{
+ "version": 1,
+ "note": "ImageGen原画は配色と特徴の手本にだけ使い、縮小せず24×32へ直接打った正面5案。黒い外周を先に塊で置き、髪・顔・服を透明側から削って整えた。",
+ "entityId": "kaidan.hero.front.candidates.v1",
+ "palette": {
+  "ink": {
+   "rgb": [
+    0.11764706,
+    0.05490196,
+    0.06666667
+   ]
+  },
+  "hairDeep": {
+   "rgb": [
+    0.35686275,
+    0.15686275,
+    0.09411765
+   ]
+  },
+  "hair": {
+   "rgb": [
+    0.6,
+    0.32156863,
+    0.2
+   ]
+  },
+  "hairShine": {
+   "rgb": [
+    0.92156863,
+    0.59215686,
+    0.29803922
+   ]
+  },
+  "skin": {
+   "rgb": [
+    0.99607843,
+    0.86666667,
+    0.76470588
+   ]
+  },
+  "skinShade": {
+   "rgb": [
+    0.93333333,
+    0.62352941,
+    0.42745098
+   ]
+  },
+  "blush": {
+   "rgb": [
+    0.96862745,
+    0.54509804,
+    0.5372549
+   ]
+  },
+  "eye": {
+   "rgb": [
+    0.22745098,
+    0.08627451,
+    0.05882353
+   ]
+  },
+  "eyeLight": {
+   "rgb": [
+    0.97647059,
+    0.90980392,
+    0.69803922
+   ]
+  },
+  "white": {
+   "rgb": [
+    0.99607843,
+    0.99607843,
+    0.99607843
+   ]
+  },
+  "whiteShade": {
+   "rgb": [
+    0.84705882,
+    0.87058824,
+    0.89411765
+   ]
+  },
+  "accent": {
+   "rgb": [
+    0.61568627,
+    0.68235294,
+    0.78823529
+   ]
+  },
+  "shoe": {
+   "rgb": [
+    0.87058824,
+    0.07058824,
+    0.09803922
+   ]
+  },
+  "shoeLight": {
+   "rgb": [
+    1.0,
+    0.21568627,
+    0.25882353
+   ]
+  },
+  "shoeShade": {
+   "rgb": [
+    0.4745098,
+    0.03921569,
+    0.05490196
+   ]
+  }
+ },
+ "legend": {
+  "i": "ink",
+  "h": "hairDeep",
+  "H": "hair",
+  "*": "hairShine",
+  "s": "skin",
+  "S": "skinShade",
+  "k": "blush",
+  "e": "eye",
+  "E": "eyeLight",
+  "w": "white",
+  "W": "whiteShade",
+  "a": "accent",
+  "r": "shoe",
+  "R": "shoeLight",
+  "d": "shoeShade"
+ },
+ "sprites": {
+  "roundBob": {
+   "note": "A: 丸いボブと大きすぎない顔。原画の印象を最も素直に残す案。",
+   "anchor": {
+    "x": 0,
+    "y": 0
+   },
+   "frames": {
+    "front": [
+     "........................",
+     "........................",
+     "........iiiiiiii........",
+     "......iiHHHHHHHHii......",
+     ".....iHHHHHHHHHHHiwwi...",
+     "....iH***HHHHHHHiwwiwi..",
+     "...iH**HHHHHHHHHHiwWwi..",
+     "...iHHHHHHHHHHHHiwwiii..",
+     "..ihhHHHHssssHHHHHHhhi..",
+     "..ihhhHHHsssssHHHHhhhi..",
+     "..ihhhsHsssssssssshhhi..",
+     "..ihhhssEessssEesshhhi..",
+     "...ihhsseesssseesshhi...",
+     "...iHhhksssSsssskhhHi...",
+     "....iHHHssssssssHHHi....",
+     ".....iiiiiwwwwiiiii.....",
+     "........iawwwwai........",
+     "......wiiawwwwaiiw......",
+     ".....Wwiwawwwwawiwi.....",
+     ".....Wiiwwwwwwwwiiw.....",
+     ".....wiWwwwwwwwwwiw.....",
+     "....iiiWWwwwwwwwwiii....",
+     "....ssWWwwwwwwwwwwss....",
+     ".....iWWWwwwwwwwwwi.....",
+     "......iWWwwwwwwwwi......",
+     ".......iiiiiiiiii.......",
+     "........isi..isi........",
+     "........iwi..iwi........",
+     "........iii..iii........",
+     ".......irRriirRri.......",
+     ".......idddiidddi.......",
+     "........iiiiiiii........"
+    ]
+   }
+  },
+  "compact": {
+   "note": "B: 頭と顔を1px小さくし、ゲーム画面で輪郭を強く読む案。",
+   "anchor": {
+    "x": 0,
+    "y": 0
+   },
+   "frames": {
+    "front": [
+     "........................",
+     "........................",
+     "........................",
+     "........iiiiiiii........",
+     "......iiHHHHHHHiii......",
+     "....iiHHHHHHHHHHHiwwi...",
+     "...iiH***HHHHHHHiwwiwi..",
+     "...iHHHHHHHHHHHHHiwwi...",
+     "...hhHHHHHHHHHHHHHHhh...",
+     "...hhhHHHHssssHHHHhhh...",
+     "...hhhHsHHsssssHHHhhh...",
+     "...hhhHssssssssssHhhh...",
+     "...HhhHseesssseesHhhi...",
+     "....HhhHeesssseeHhhi....",
+     "....HHHkHssSsssHkHHi....",
+     ".....iiiiiwwwwiiiii.....",
+     "........iawwwwai........",
+     "......wiiawwwwaiiw......",
+     ".....Wwiwawwwwawiwi.....",
+     ".....Wiiwwwwwwwwiiw.....",
+     ".....wiWwwwwwwwwwiw.....",
+     "....iiiWWwwwwwwwwiii....",
+     "....ssWWwwwwwwwwwwss....",
+     ".....iWWWwwwwwwwwwi.....",
+     "......iWWwwwwwwwwi......",
+     ".......iiiiiiiiii.......",
+     "........isi..isi........",
+     "........iwi..iwi........",
+     "........iii..iii........",
+     ".......irRriirRri.......",
+     ".......idddiidddi.......",
+     "........iiiiiiii........"
+    ]
+   }
+  },
+  "longSideLocks": {
+   "note": "C: 横髪を1px長くして、弱々しく柔らかな主人公像を強める案。",
+   "anchor": {
+    "x": 0,
+    "y": 0
+   },
+   "frames": {
+    "front": [
+     "........................",
+     "........................",
+     ".......iiiiiiiiii.......",
+     ".....iiiHHHHHHHHiii.....",
+     "....iiHHHHHHHHHHHiwwwi..",
+     "...ii***HHHHHHHHiwwiwi..",
+     "...iH*HHHHHHHHHHHiwWwi..",
+     "..iiHHHHHHHHHHHHHiwwii..",
+     "..ihhHHHHHssssHHHHHhhi..",
+     "..ihhhHHHHsssssHHHhhhi..",
+     "..ihhhssHssssssssshhhi..",
+     "..ihhhssEessssEesshhhi..",
+     "..iihhsseesssseesshhii..",
+     "...iHhsksssSsssskshHi...",
+     "...iiHHssssssssssHHii...",
+     "....HHHHHssssssHHHHH....",
+     ".....iiiiiwwwwiiiii.....",
+     "........iawwwwai........",
+     "......wiiawwwwaiiw......",
+     ".....Wwiwawwwwawiwi.....",
+     ".....Wiiwwwwwwwwiiw.....",
+     ".....wiWwwwwwwwwwiw.....",
+     "....iiiWWwwwwwwwwiii....",
+     "....ssWWwwwwwwwwwwss....",
+     ".....iWWWwwwwwwwwwi.....",
+     "......iWWwwwwwwwwi......",
+     ".......iiiiiiiiii.......",
+     "........isi..isi........",
+     "........iwi..iwi........",
+     ".......irRriirRri.......",
+     ".......idddiidddi.......",
+     "........iiiiiiii........"
+    ]
+   }
+  },
+  "softBangs": {
+   "note": "D: 非対称の前髪と広い髪つやで、原画のアニメらしさを残す案。",
+   "anchor": {
+    "x": 0,
+    "y": 0
+   },
+   "frames": {
+    "front": [
+     "........................",
+     "........................",
+     "........iiiiiiii........",
+     "......iiHHHHHHHHiii.....",
+     "....iiHHHHHHHHHHiwwwi...",
+     "...iiH****HHHHHHiwwiwi..",
+     "...iH**HHHHHHHHHHiwWwi..",
+     "..iiHHHHHHHHHHHHHiwwii..",
+     "..ihhHHHHsssHHHHHHHhhi..",
+     "..ihhhHHHssssHHHHHhhhi..",
+     "..ihhhsssssssHHssshhhi..",
+     "..ihhhssEessssEesshhhi..",
+     "...ihhsseesssseesshhi...",
+     "...iHhhksssSsssskhhHi...",
+     "....iHHHssssssssHHHi....",
+     ".....iiiiiwwwwiiiii.....",
+     "........iawwwwai........",
+     "......wiiawwwwaiiw......",
+     ".....Wwiwawwwwawiwi.....",
+     ".....Wiiwwwwwwwwiiw.....",
+     ".....wiWwwwwwwwwwiw.....",
+     "....iiiWWwwwwwwwwiii....",
+     "....ssWWwwwwwwwwwwss....",
+     ".....iWWWwwwwwwwwwi.....",
+     "......iWWwwwwwwwwi......",
+     ".......iiiiiiiiii.......",
+     "........isi..isi........",
+     "........iwi..iwi........",
+     "........iii..iii........",
+     ".......irRriirRri.......",
+     ".......idddiidddi.......",
+     "........iiiiiiii........"
+    ]
+   }
+  },
+  "rm2000Compact": {
+   "note": "E: 情報をさらに整理したツクール2000寄りのコンパクト案。",
+   "anchor": {
+    "x": 0,
+    "y": 0
+   },
+   "frames": {
+    "front": [
+     "........................",
+     "........................",
+     "........................",
+     ".......iiiiiiiiii.......",
+     ".....iiiiHHHHHHiiii.....",
+     "....iiiHHHHHHHHHHiwwi...",
+     "...iii***HHHHHHHiwwiwi..",
+     "...iiHHHHHHHHHHHHiwwi...",
+     "...hhHHHHHHHHHHHHHHhh...",
+     "...hhhHHHHssssHHHHhhh...",
+     "...hhhHsHssssssHHHhhh...",
+     "...hhhHseesssseesHhhh...",
+     "...ihhHseesssseesHhhi...",
+     "....ihhksssSsssskhhi....",
+     ".....HHHHssssssHHHH.....",
+     "......iiiiwwwwiiii......",
+     "........iawwwwai........",
+     "......wiiawwwwaiiw......",
+     ".....Wwiwawwwwawiwi.....",
+     ".....Wiiwwwwwwwwiiw.....",
+     ".....wiWwwwwwwwwwiw.....",
+     "....iiiWWwwwwwwwwiii....",
+     "....ssWWwwwwwwwwwwss....",
+     ".....iWWWwwwwwwwwwi.....",
+     "......iWWwwwwwwwwi......",
+     ".......iiiiiiiiii.......",
+     "........isi..isi........",
+     "........iwi..iwi........",
+     "........iii..iii........",
+     ".......irRriirRri.......",
+     ".......idddiidddi.......",
+     "........iiiiiiii........"
+    ]
+   }
+  }
+ }
+}

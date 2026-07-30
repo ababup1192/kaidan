@@ -1,0 +1,497 @@
+{
+ "version": 1,
+ "note": "MV互換48×48・正面3コマだけの学習用候補。素体へ髪・衣装・靴・鞄を重ねたオリジナル郵便屋。",
+ "entityId": "mv.front.example",
+ "palette": {
+  "outline": {
+   "rgb": [
+    0.09803922,
+    0.09411765,
+    0.1254902
+   ]
+  },
+  "skin": {
+   "rgb": [
+    0.9372549,
+    0.69019608,
+    0.50196078
+   ]
+  },
+  "skinLight": {
+   "rgb": [
+    1.0,
+    0.81176471,
+    0.61960784
+   ]
+  },
+  "skinShade": {
+   "rgb": [
+    0.76862745,
+    0.48235294,
+    0.35686275
+   ]
+  },
+  "base": {
+   "rgb": [
+    0.84313725,
+    0.85882353,
+    0.87843137
+   ]
+  },
+  "baseShade": {
+   "rgb": [
+    0.56862745,
+    0.59215686,
+    0.64313725
+   ]
+  },
+  "eye": {
+   "rgb": [
+    0.15294118,
+    0.16862745,
+    0.22745098
+   ]
+  },
+  "hair": {
+   "rgb": [
+    0.14901961,
+    0.4,
+    0.54509804
+   ]
+  },
+  "hairLight": {
+   "rgb": [
+    0.2627451,
+    0.56862745,
+    0.68235294
+   ]
+  },
+  "hairShade": {
+   "rgb": [
+    0.09411765,
+    0.23921569,
+    0.36078431
+   ]
+  },
+  "coat": {
+   "rgb": [
+    0.80392157,
+    0.47058824,
+    0.17254902
+   ]
+  },
+  "coatLight": {
+   "rgb": [
+    0.92156863,
+    0.61960784,
+    0.25098039
+   ]
+  },
+  "coatShade": {
+   "rgb": [
+    0.56862745,
+    0.28627451,
+    0.13333333
+   ]
+  },
+  "scarf": {
+   "rgb": [
+    0.21176471,
+    0.60392157,
+    0.54509804
+   ]
+  },
+  "scarfLight": {
+   "rgb": [
+    0.35686275,
+    0.74901961,
+    0.64705882
+   ]
+  },
+  "shorts": {
+   "rgb": [
+    0.16862745,
+    0.20392157,
+    0.31764706
+   ]
+  },
+  "shortsLight": {
+   "rgb": [
+    0.28627451,
+    0.32941176,
+    0.46666667
+   ]
+  },
+  "boot": {
+   "rgb": [
+    0.35686275,
+    0.21176471,
+    0.15294118
+   ]
+  },
+  "bootLight": {
+   "rgb": [
+    0.5372549,
+    0.3254902,
+    0.2
+   ]
+  },
+  "bag": {
+   "rgb": [
+    0.55686275,
+    0.21568627,
+    0.17647059
+   ]
+  },
+  "brass": {
+   "rgb": [
+    0.90196078,
+    0.70980392,
+    0.26666667
+   ]
+  }
+ },
+ "legend": {
+  "e": "outline",
+  "S": "skin",
+  "s": "skinLight",
+  "a": "skinShade",
+  "b": "base",
+  "d": "baseShade",
+  "E": "eye",
+  "h": "hair",
+  "k": "hairLight",
+  "H": "hairShade",
+  "c": "coat",
+  "C": "coatLight",
+  "q": "coatShade",
+  "Q": "scarf",
+  "n": "scarfLight",
+  "N": "shorts",
+  "l": "shortsLight",
+  "L": "boot",
+  "r": "bootLight",
+  "R": "bag",
+  "g": "brass"
+ },
+ "sprites": {
+  "mvBaseFront": {
+   "note": "関節・接地・前後関係を決める正面素体。0/2は全体を1px下げる。",
+   "anchor": {
+    "x": 0,
+    "y": 0
+   },
+   "frames": {
+    "front0": [
+     "................................................",
+     "................................................",
+     "................................................",
+     "................................................",
+     "................................................",
+     "................................................",
+     "................................................",
+     "..............eeeeeeeeeeeeeeeeeeee..............",
+     ".............eeSSSSSSSSSSSSSSSSSSee.............",
+     ".............eSSSSSSSSSSSSSSSSaSSSee............",
+     "............eeSSSSSSSSSSSSSSSSaaSSSee...........",
+     "...........eeSSSSSSSSSSSSSSSSSaaaSSSee..........",
+     "...........eSSSSSSSSSSSSSSSSSSaaaaaSSe..........",
+     "...........eSSSSSSSSSSSSSSSSSSaaaaaaSe..........",
+     ".........eeeeeeSSSSSSSSSSSSSSSSaaaeeeeee........",
+     ".........eSSSSeSSSSSSSSSSSSSSSSaaaeaaaae........",
+     ".........eSSSSeSSSEsESSSSSSSEsEaaaeaaaae........",
+     ".........eSSSSeSSSEEESSSSSSSEEEaaaeaaaae........",
+     ".........eSSSSeSSSEEESSSSSSSEEEaaaeaaaae........",
+     ".........eSSSSeSSSEEESSSSSSSEEEaaaeaaaae........",
+     ".........eSSSSeSSSSSSSSSSSSSSSSaaaeaaaae........",
+     ".........eSSSSeSSSSSSSSSSSSSSSaaaaeaaaae........",
+     ".........eeeeeeSSSSSSSSSSSSSSSaaaaeeeeee........",
+     "...........eeSSSSSSSSSSaaaSSSaaaaaaSee..........",
+     "............eeSSSSSSSSSSSSSSSaaaaaSee...........",
+     ".............eSSSSSSSSSSSSSSaaaaaSSe............",
+     ".............eeSSSSSSSSSSSSSSSSaSSee............",
+     "..............eeSSSSSSSSSSSSSSSSSee.............",
+     "...............eeeeeeeeeeeeeeeeeee..............",
+     "...............eebbbeSSSSSSSebbbeeeeee..........",
+     "..............eebbbbeSSSSSSSedbbbeeaae..........",
+     "..............ebbbbbeeeeeeeeedddbbeaae..........",
+     ".............eebbbbbbbbbbdddddddbbeaae..........",
+     ".............eeebbbbbbbbbddddddbbeeaae..........",
+     ".............eSebbbbbbbbbddddddbbeaaae..........",
+     ".............eSebbbbbbbbbddddddbbeaaae..........",
+     ".............eeebbbbbbbbbbdddddbbeaaae..........",
+     "..............eeebbbbbbbbbddddbbeeaaae..........",
+     "..............eeebbbbbbbbbddddbbeaaaae..........",
+     "...............eebbbbbbbbbddbbbbeaaaee..........",
+     "...............eeeebbbbbbbdbbbeeeaaae...........",
+     "................eeeebbbbbbbbbeeeeeaee...........",
+     "................eeeeeeeeeeeeeeae.eee............",
+     "..............eeeSSeeeSeeaaaaaae................",
+     "..............eSSSSSSSSeeaaaaaae................",
+     "..............eSSSSSSSeeeaaaaaee................",
+     "..............eSSSSSSSe.eaaaaae.................",
+     "..............eSSSSSSee.eeeeeee................."
+    ],
+    "front1": [
+     "................................................",
+     "................................................",
+     "................................................",
+     "................................................",
+     "................................................",
+     "................................................",
+     "..............eeeeeeeeeeeeeeeeeeee..............",
+     ".............eeSSSSSSSSSSSSSSSSSSee.............",
+     ".............eSSSSSSSSSSSSSSSSaSSSee............",
+     "............eeSSSSSSSSSSSSSSSSaaSSSee...........",
+     "...........eeSSSSSSSSSSSSSSSSSaaaSSSee..........",
+     "...........eSSSSSSSSSSSSSSSSSSaaaaaSSe..........",
+     "...........eSSSSSSSSSSSSSSSSSSaaaaaaSe..........",
+     ".........eeeeeeSSSSSSSSSSSSSSSSaaaeeeeee........",
+     ".........eSSSSeSSSSSSSSSSSSSSSSaaaeaaaae........",
+     ".........eSSSSeSSSEsESSSSSSSEsEaaaeaaaae........",
+     ".........eSSSSeSSSEEESSSSSSSEEEaaaeaaaae........",
+     ".........eSSSSeSSSEEESSSSSSSEEEaaaeaaaae........",
+     ".........eSSSSeSSSEEESSSSSSSEEEaaaeaaaae........",
+     ".........eSSSSeSSSSSSSSSSSSSSSSaaaeaaaae........",
+     ".........eSSSSeSSSSSSSSSSSSSSSaaaaeaaaae........",
+     ".........eeeeeeSSSSSSSSSSSSSSSaaaaeeeeee........",
+     "...........eeSSSSSSSSSSaaaSSSaaaaaaSee..........",
+     "............eeSSSSSSSSSSSSSSSaaaaaSee...........",
+     ".............eSSSSSSSSSSSSSSaaaaaSSe............",
+     ".............eeSSSSSSSSSSSSSSSSaSSee............",
+     "..............eeSSSSSSSSSSSSSSSSSee.............",
+     "...............eeeeeeeeeeeeeeeeeee..............",
+     "...........eeeeeebbbeSSSSSSSebbbeeeeee..........",
+     "...........eSSeebbbbeSSSSSSSedbbbeeaae..........",
+     "...........eSSebbbbbeeeeeeeeedddbbeaae..........",
+     "...........eSSebbbbbbbbbbdddddddbbeaae..........",
+     "...........eSSeebbbbbbbbbddddddbbeeaae..........",
+     "..........eeSSSebbbbbbbbbddddddbbeaaae..........",
+     "..........eSSSSebbbbbbbbbddddddbbeaaae..........",
+     "..........eSSSSebbbbbbbbbbdddddbbeaaae..........",
+     "..........eSSSSeebbbbbbbbbddddbbeeaaae..........",
+     "..........eSSSSSebbbbbbbbbddddbbeaaaae..........",
+     "..........eSSSSSebbbbbbbbbddbbbbeaaaae..........",
+     "..........eeSSSSeeebbbbbbbdbbbeeeaaaee..........",
+     "...........eSSeee.eebbbbbbbbbeeeaaaee...........",
+     "...........eSee...eeeeeeeeeeeeeeeaee............",
+     "...........eee....eSSSSSeaaaaae.eee.............",
+     "..................eSSSSSeaaaaae.................",
+     "..................eSSSSSeaaaaae.................",
+     "..................eeeeeeeeeeeee.................",
+     "................................................",
+     "................................................"
+    ],
+    "front2": [
+     "................................................",
+     "................................................",
+     "................................................",
+     "................................................",
+     "................................................",
+     "................................................",
+     "................................................",
+     "..............eeeeeeeeeeeeeeeeeeee..............",
+     ".............eeSSSSSSSSSSSSSSSSSSee.............",
+     ".............eSSSSSSSSSSSSSSSSaSSSee............",
+     "............eeSSSSSSSSSSSSSSSSaaSSSee...........",
+     "...........eeSSSSSSSSSSSSSSSSSaaaSSSee..........",
+     "...........eSSSSSSSSSSSSSSSSSSaaaaaSSe..........",
+     "...........eSSSSSSSSSSSSSSSSSSaaaaaaSe..........",
+     ".........eeeeeeSSSSSSSSSSSSSSSSaaaeeeeee........",
+     ".........eSSSSeSSSSSSSSSSSSSSSSaaaeaaaae........",
+     ".........eSSSSeSSSEsESSSSSSSEsEaaaeaaaae........",
+     ".........eSSSSeSSSEEESSSSSSSEEEaaaeaaaae........",
+     ".........eSSSSeSSSEEESSSSSSSEEEaaaeaaaae........",
+     ".........eSSSSeSSSEEESSSSSSSEEEaaaeaaaae........",
+     ".........eSSSSeSSSSSSSSSSSSSSSSaaaeaaaae........",
+     ".........eSSSSeSSSSSSSSSSSSSSSaaaaeaaaae........",
+     ".........eeeeeeSSSSSSSSSSSSSSSaaaaeeeeee........",
+     "...........eeSSSSSSSSSSaaaSSSaaaaaaSee..........",
+     "............eeSSSSSSSSSSSSSSSaaaaaSee...........",
+     ".............eSSSSSSSSSSSSSSaaaaaSSe............",
+     ".............eeSSSSSSSSSSSSSSSSaSSee............",
+     "..............eeSSSSSSSSSSSSSSSSSee.............",
+     "...............eeeeeeeeeeeeeeeeeee..............",
+     "...........eeeeeebbbeSSSSSSSebbbeee.............",
+     "...........eaaeebbbbeSSSSSSSedbbbee.............",
+     "...........eaaebbbbbeeeeeeeeedddbbee............",
+     "...........eaaebbbbbbbbbbdddddddbbee............",
+     "..........eeaaeebbbbbbbbbddddddbbeeee...........",
+     "..........eaaaaebbbbbbbbbddddddbbeSSe...........",
+     "..........eaaaaebbbbbbbbbddddddbbeSSe...........",
+     "..........eaaaaebbbbbbbbbbdddddbbeSSe...........",
+     "..........eaaaaeebbbbbbbbbddddbbeeSee...........",
+     "..........eaaaaaebbbbbbbbbddddbbeSSe............",
+     "..........eeaaaaebbbbbbbbbddbbbbeSSe............",
+     "...........eaaaaeeebbbbbbbdbbbeeeSee............",
+     "...........eaeeeeeeebbbbbbbbbeeSeee.............",
+     "...........eee..eaaeeeeeeeeeeeSee...............",
+     "................eaaaaaaaeSSSSeeeeee.............",
+     "................eaaaaaaaeSSSSSSSSSe.............",
+     "................eeaaaaaaeeSSSSSSSSe.............",
+     ".................eeaaaaaeeeSSSSSSSe.............",
+     "..................eeeeeee.eeSSSSSSe............."
+    ]
+   }
+  },
+  "mvOriginalFront": {
+   "note": "青緑の短髪、橙のコート、赤い郵便鞄を持つオリジナルキャラ。",
+   "anchor": {
+    "x": 0,
+    "y": 0
+   },
+   "frames": {
+    "front0": [
+     "................................................",
+     "................................................",
+     ".................eee............................",
+     "...............eeeheeeeeeeeeeeee................",
+     "..............eehhhhhhhhhhhhhhhee...............",
+     "............eeehhhhkkkkkkkkkhhhhee..............",
+     "............ehhhhkkkkkkkkkkhhhhhheee............",
+     "...........eehhkkkkkkkkkkkkhhhhhhhhee...........",
+     "...........ehhhkkkkkkkkkkkhhhhhHhhhhee..........",
+     "..........eehhkkkkkkkkhhhhhhhhhHHHhhhe..........",
+     "..........ehhhkkkkkhhhhhhhhhhhhhHHHhhee.........",
+     ".........eehhhkkkkhhhhhhhhhhhhhhHHHHHhe.........",
+     ".........ehhhhkkhhhhhhhhhhhhhhhhHHHHHhe.........",
+     ".........ehhhkkhhhhhhhhhhhhhhhhhHHHHHhee........",
+     ".........ehhhkhhhhhhhhhhehhhhhhhhHHHHhhe........",
+     ".........ehhhhhhhhehhhheeehhhehhhHHHHHhe........",
+     ".........ehhhhhhheeehhheSeeheeehhHHHHHhe........",
+     ".........ehhhhhhheEeeheeSSeeeEehhHHHHHhe........",
+     ".........eehhhhheeEEeeeSSSSSEEeehHHHHHee........",
+     ".........eehhhhheSEEESSSSSSSEEEehHHHHhee........",
+     ".........eehhhhheSSSSSSSSSSSSSSeHHHHHhee........",
+     ".........eehhhhheSSSSSSSSSSSSSaeHHHHhhee........",
+     ".........eehhhheeSSSSSSSSSSSSSaeHHHHheee........",
+     "..........eehhheSSSSSSSaaaSSSaaeHHHhhe..........",
+     "...........eehheSSSSSSSSSSSSSaaaehHhhe..........",
+     "............eeheSeeeeeeeeeeeeeeeehheee..........",
+     ".............eeeSennnnnnQQQQQQQeehee............",
+     "..............eeeennnnnQQQQQQQQeeee.............",
+     "..............eeeQnnnnnQQQQQqQQQee..............",
+     "..............eceQQQQneeeeeQQqQQeeeeee..........",
+     ".............eeeeeeeeeegggeQQQqeeeqqee..........",
+     ".............eeecCCCCeegggeQQeeqeeeqee..........",
+     "............eeeccCCCCcegggeQeeqeqeeeeeee........",
+     "............ececcCCCCceeeeeeeqqeRqRRRRRe........",
+     "............eeecCCCCCcccccqqqqqeRRqRRRRe........",
+     ".............eecCCCCCcccccqqqqeeRRgqggRe........",
+     ".............eeeCCCCCcccccqqqqeRRRggggRee.......",
+     "..............eecCCCCcccccqqqqeRRRRRRRRRe.......",
+     "..............eeceeeeeeeeeeeeeeRRRRRRRRRe.......",
+     "...............eceNNNNNNNNNNNNeRRRRRRRRRe.......",
+     "...............eeeNllllNNNNNNNeeRRRRRRRRe.......",
+     "................eeNllllNeeeeeeeeeRRRReeee.......",
+     "..............eeeeeeeeeNeLLLLLLeeeReee..........",
+     "..............errrrrrreeeLLLLLLe.eee............",
+     ".............eerrrrrrreeeLLLLLLe................",
+     ".............errrrrrrreeeLLLLLLe................",
+     ".............errrrrrrre.eLLLLLLe................",
+     ".............errrrrrrre.eeeeeeee................"
+    ],
+    "front1": [
+     "................................................",
+     ".................eee............................",
+     "...............eeeheeeeeeeeeeeee................",
+     "..............eehhhhhhhhhhhhhhhee...............",
+     "............eeehhhhkkkkkkkkkhhhhee..............",
+     "............ehhhhkkkkkkkkkkhhhhhheee............",
+     "...........eehhkkkkkkkkkkkkhhhhhhhhee...........",
+     "...........ehhhkkkkkkkkkkkhhhhhHhhhhee..........",
+     "..........eehhkkkkkkkkhhhhhhhhhHHHhhhe..........",
+     "..........ehhhkkkkkhhhhhhhhhhhhhHHHhhee.........",
+     ".........eehhhkkkkhhhhhhhhhhhhhhHHHHHhe.........",
+     ".........ehhhhkkhhhhhhhhhhhhhhhhHHHHHhe.........",
+     ".........ehhhkkhhhhhhhhhhhhhhhhhHHHHHhee........",
+     ".........ehhhkhhhhhhhhhhehhhhhhhhHHHHhhe........",
+     ".........ehhhhhhhhehhhheeehhhehhhHHHHHhe........",
+     ".........ehhhhhhheeehhheSeeheeehhHHHHHhe........",
+     ".........ehhhhhhheEeeheeSSeeeEehhHHHHHhe........",
+     ".........eehhhhheeEEeeeSSSSSEEeehHHHHHee........",
+     ".........eehhhhheSEEESSSSSSSEEEehHHHHhee........",
+     ".........eehhhhheSSSSSSSSSSSSSSeHHHHHhee........",
+     ".........eehhhhheSSSSSSSSSSSSSaeHHHHhhee........",
+     ".........eehhhheeSSSSSSSSSSSSSaeHHHHheee........",
+     "..........eehhheSSSSSSSaaaSSSaaeHHHhhe..........",
+     "...........eehheSSSSSSSSSSSSSaaaehHhhe..........",
+     "............eeheSeeeeeeeeeeeeeeeehheee..........",
+     ".............eeeSennnnnnQQQQQQQeehee............",
+     "..............eeeennnnnQQQQQQQQeeee.............",
+     "...............eeQnnnnnQQQQQqQQQee..............",
+     "...........eeeeeeQQQQneeeeeQQqQQeeeeee..........",
+     "...........eecceeeeeeeegggeQQQqeeeqqee..........",
+     "...........eeceecCCCCeegggeQQeeqeeeqee..........",
+     "...........eececcCCCCcegggeQeeqeqeeeeeee........",
+     "...........eececcCCCCceeeeeeeqqeRqRRRRRe........",
+     "..........eeccecCCCCCcccccqqqqqeRRqRRRRe........",
+     "..........eeccecCCCCCcccccqqqqeeRRgqggRe........",
+     "..........eecceeCCCCCcccccqqqqeRRRggggRee.......",
+     "..........eeeececCCCCcccccqqqqeRRRRRRRRRe.......",
+     "..........eSSeeeceeeeeeeeeeeeeeRRRRRRRRRe.......",
+     "..........eSSSeeceNNNNNNNNNNNNeRRRRRRRRRe.......",
+     "..........eeSSSeeeNllllNNNNNNNeeRRRRRRRRe.......",
+     "...........eSSeeeeNllllNNNNNNNNeeRRRReeee.......",
+     "...........eSee..eeeeeeeeeeeeeeeeeReee..........",
+     "...........eee...errrrrreLLLLLLeeeee............",
+     "................eerrrrrreLLLLLLee...............",
+     "................errrrrrreLLLLLLLe...............",
+     "................errrrrrreLLLLLLLe...............",
+     "................errrrrrreLLLLLLLe...............",
+     "................eeeeeeeeeeeeeeeee..............."
+    ],
+    "front2": [
+     "................................................",
+     "................................................",
+     ".................eee............................",
+     "...............eeeheeeeeeeeeeeee................",
+     "..............eehhhhhhhhhhhhhhhee...............",
+     "............eeehhhhkkkkkkkkkhhhhee..............",
+     "............ehhhhkkkkkkkkkkhhhhhheee............",
+     "...........eehhkkkkkkkkkkkkhhhhhhhhee...........",
+     "...........ehhhkkkkkkkkkkkhhhhhHhhhhee..........",
+     "..........eehhkkkkkkkkhhhhhhhhhHHHhhhe..........",
+     "..........ehhhkkkkkhhhhhhhhhhhhhHHHhhee.........",
+     ".........eehhhkkkkhhhhhhhhhhhhhhHHHHHhe.........",
+     ".........ehhhhkkhhhhhhhhhhhhhhhhHHHHHhe.........",
+     ".........ehhhkkhhhhhhhhhhhhhhhhhHHHHHhee........",
+     ".........ehhhkhhhhhhhhhhehhhhhhhhHHHHhhe........",
+     ".........ehhhhhhhhehhhheeehhhehhhHHHHHhe........",
+     ".........ehhhhhhheeehhheSeeheeehhHHHHHhe........",
+     ".........ehhhhhhheEeeheeSSeeeEehhHHHHHhe........",
+     ".........eehhhhheeEEeeeSSSSSEEeehHHHHHee........",
+     ".........eehhhhheSEEESSSSSSSEEEehHHHHhee........",
+     ".........eehhhhheSSSSSSSSSSSSSSeHHHHHhee........",
+     ".........eehhhhheSSSSSSSSSSSSSaeHHHHhhee........",
+     ".........eehhhheeSSSSSSSSSSSSSaeHHHHheee........",
+     "..........eehhheSSSSSSSaaaSSSaaeHHHhhe..........",
+     "...........eehheSSSSSSSSSSSSSaaaehHhhe..........",
+     "............eeheSeeeeeeeeeeeeeeeehheee..........",
+     ".............eeeSennnnnnQQQQQQQeehee............",
+     "..............eeeennnnnQQQQQQQQeeee.............",
+     "...............eeQnnnnnQQQQQqQQQee..............",
+     "...........eeeeeeQQQQneeeeeQQqQQeee.............",
+     "...........eqqqeeeeeeeegggeQQQqeeee.............",
+     "...........eqqeecCCCCeegggeQQeeqeeee............",
+     "..........eeqqeccCCCCcegggeQeeqeqeeeeeee........",
+     "..........eqqqeccCCCCceeeeeeeqqeRqRRRRRe........",
+     "..........eqqqecCCCCCcccccqqqqqeRRqRRRRe........",
+     "..........eqqqecCCCCCcccccqqqqeeRRgqggRe........",
+     "..........eeeqeeCCCCCcccccqqqqeRRRggggRee.......",
+     "..........eaeeqecCCCCcccccqqqqeRRRRRRRRRe.......",
+     "..........eaaeeeceeeeeeeeeeeeeeRRRRRRRRRe.......",
+     "..........eeaaaeceNNNNNNNNNNNNeRRRRRRRRRe.......",
+     "...........eaaaeeeNllllNNNNNNNeeRRRRRRRRe.......",
+     "...........eaeeeeeeeeeeeeNNNNNNeeRRRReeee.......",
+     "...........eee..eeLLLLLLeNeeeeeeeeReee..........",
+     "................eeLLLLLLeeerrrrrreee............",
+     "................eeLLLLLLeeerrrrrrree............",
+     "................eeLLLLLLeeerrrrrrrre............",
+     ".................eLLLLLLeeerrrrrrrre............",
+     ".................eeeeeeee.errrrrrrre............"
+    ]
+   }
+  }
+ }
+}

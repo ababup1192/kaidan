@@ -1,0 +1,173 @@
+{
+ "version": 1,
+ "note": "教室のドット絵（教室だけに出る調度。黒板その二・バケツ・鉢・水槽と小魚）。",
+ "paletteFile": "assets/kaidan.palette.json",
+ "entityId": "kaidan.classroom",
+ "legend": {
+  "e": "ink",
+  "f": "frame",
+  "x": "frameShade",
+  "B": "board",
+  "K": "chalk",
+  "w": "wood",
+  "m": "woodLight",
+  "M": "woodShade",
+  "v": "water",
+  "V": "waterDeep",
+  "i": "waterLight",
+  "o": "gravel",
+  "O": "weed",
+  "a": "fish",
+  "A": "fishFin",
+  "R": "petal",
+  "L": "leaf",
+  "6": "steel",
+  "7": "steelShade",
+  "8": "woodGrain",
+  "9": "leafLight",
+  ")": "deskPipeLit"
+ },
+ "sprites": {
+  "blackboard2": {
+   "anchor": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "frames": {
+    "idle": [
+     "................................................................................",
+     "................................................................................",
+     ".ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff.",
+     ".ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff88.",
+     "wm8xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx8f.",
+     "wf8eBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBeff.",
+     "wf8eBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBeff.",
+     "wfweBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBeff.",
+     "wfweBBKKKKBBKKKKKKKKKKBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBeff.",
+     "wmweBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBeff.",
+     "wmweBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBeff.",
+     "wmweBBKKKKKKKKKBBKKKKBBKKKKKKBBKKKBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBeff.",
+     "wfweBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBeff.",
+     "wfweBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBeff.",
+     "wfweBBBBBBKKKKBBKKKKBBKKKKKKKKKBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBeff.",
+     "wf8eBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBeff.",
+     "wm8eBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBeff.",
+     "wm8eBBKKKKKKKKBBKKBBKKKKKKKKKKKKBBKKKBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBeff.",
+     "wm8eBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBeff.",
+     "wm8eBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBeff.",
+     "wfweBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBKKKKKBBKKKKKKKKKKBBKKKKBBBBBBBBBBBBBeff.",
+     "wfweBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBeff.",
+     "wfweBBBBBBBBKKKBBKKKKBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBeff.",
+     "wfweBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBeff.",
+     "w88wwwmKKKKKw8RRRRRww)))))wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww88w",
+     "8mmmmmffffffmffffffmfffffmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmw",
+     "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+     ".xMMMMMxMMMMMMxMMxMMxMMMMMxMMMMxxxxxxxxxxxMMxxMMMMMxxMMxxxMMxxxxMMMxxxxMxxxxxxx."
+    ]
+   },
+   "note": "別の教室の黒板。blackboard と同じ枠で、消し残りの字だけが違う。"
+  },
+  "bucket": {
+   "anchor": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "frames": {
+    "idle": [
+     "....66..66....",
+     "...67....76...",
+     "..67......76..",
+     ".67........76.",
+     ".666666666666.",
+     ".777777777777.",
+     "..ivvvvvvvvv..",
+     "..6666666667..",
+     "..6666666667..",
+     "..6777777777..",
+     "...66666667...",
+     "...66666667...",
+     "...77777777...",
+     "...66666667...",
+     "....777777...."
+    ]
+   }
+  },
+  "pot": {
+   "anchor": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "frames": {
+    "idle": [
+     "..............",
+     "....L9999L....",
+     ".L9999LL9999L.",
+     ".OLLLLOOLLLLO.",
+     "L99LL99L..L99L",
+     "OLLOOLOL99LLLO",
+     "......OLLLO...",
+     "......OL......",
+     "...MMMMMMMM...",
+     ".mmmmmmmmmmmm.",
+     ".wwwwwwwwwwww.",
+     "..mwwwwwwwwM..",
+     "..mwwwwwwwwM..",
+     "..mwwwwwwwwM..",
+     "...mwwwwwwM...",
+     "...mwwwwwwM...",
+     "...mMMMMMMM..."
+    ]
+   }
+  },
+  "tank": {
+   "anchor": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "frames": {
+    "idle": [
+     "MmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmM",
+     "MiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiM",
+     "MiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiM",
+     "MvivvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvM",
+     "MvivvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvM",
+     "MvivvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvM",
+     "MvivvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvM",
+     "MvivvvOvvvvvvvvvvvvvOvvvvvvvvvvvOvvvvvvM",
+     "MvivvvOOvvvvvvvvvvvOOvvvvvvvvvvOOvvvvvvM",
+     "MvivvvOOvvvvvvvvvvvOOvvvvvvvvvvOOvvvvvvM",
+     "MvivvvOOvvvvvvvvvvvOOvvvvvvvvvvOOvvvvvvM",
+     "MViVVVOOVVVVVVVVVVVOOVVVVVVVVVVOOVVVVVVM",
+     "MViVVVOOVVVVVVVVVVVOOVVVVVVVVVVOOVVVVVVM",
+     "MViVVVOOVVVVVVVVVVVOOVVVVVVVVVVOOVVVVVVM",
+     "MVVVVVOOVVVVVVVVVVVOOVVVVVVVVVVOOVVVVVVM",
+     "MooooooooooooooooooooooooooooooooooooooM",
+     "MooooooooooooooooooooooooooooooooooooooM",
+     "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM"
+    ]
+   }
+  },
+  "fish": {
+   "anchor": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "frames": {
+    "swim0": [
+     "......aa..",
+     ".AAaaaaaaa",
+     "AAAaaaaaea",
+     ".AAaaaaaaa",
+     "......aa.."
+    ],
+    "swim1": [
+     ".....aaa..",
+     "AA.aaaaaaa",
+     "AAAaaaaaea",
+     "AA.aaaaaaa",
+     ".....aa..."
+    ]
+   }
+  }
+ }
+}

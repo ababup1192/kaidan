@@ -39,7 +39,7 @@ mod Controls {
           kind = KindDoc.load(KindDoc.path()),
           theme = ThemeDoc.load(ThemeDoc.path()),
           floor = FloorDoc.load(FloorDoc.path()),
-          sprites = PxSpriteDoc.load(World.spritePath()),
+          sprites = Sprites.load(),
           terrain = TerrainDoc.load(World.terrainPath()),
           sfxTune = SfxTuneDoc.load(SfxTuneDoc.path()),
           scenes = CutsceneDoc.paths() |> List.map(CutsceneDoc.load) }
@@ -64,8 +64,10 @@ mod Controls {
     pub def reloadFloor(w: World.World): World.World \ Fs.FileRead =
         World.withFloor(FloorDoc.load(FloorDoc.path()), w)
 
+    /// ドット絵はどの 1 枚が保存されても束ごと読み直す（部屋と同じ流儀 — 名前の衝突の
+    /// 勝ち負けが並び順で決まるので、1 枚だけ差し替えると畳み方が崩れる）。
     pub def reloadSprites(w: World.World): World.World \ Fs.FileRead =
-        World.withSprites(PxSpriteDoc.load(World.spritePath()), w)
+        World.withSprites(Sprites.load(), w)
 
     pub def reloadTerrain(w: World.World): World.World \ Fs.FileRead =
         World.withTerrain(TerrainDoc.load(World.terrainPath()), w)
@@ -111,20 +113,20 @@ mod Controls {
         }
 
     /// 保存即反映で読み直す Doc たち（Main の App.game の reloads に渡す）。
-    /// 部屋はファイルの数だけ watchFile を張り、どれが保存されても束ごと読み直す。
+    /// 部屋・脚本・ドット絵はファイルの数だけ watchFile を張り、どれが保存されても束ごと読み直す。
     pub def reloadTable(): List[(String, World.World -> World.World \ Fs.FileRead)] =
-        List.append(
-            CutsceneDoc.paths() |> List.map(p -> (p, reloadScenes)),
-            List.append(
-            Rooms.paths() |> List.map(p -> (p, reloadRooms)),
-               (GameDoc.path(), reloadGame)
-            :: (KindDoc.path(), reloadKind)
-            :: (ThemeDoc.path(), reloadTheme)
-            :: (FloorDoc.path(), reloadFloor)
-            :: (World.spritePath(), reloadSprites)
-            :: (World.terrainPath(), reloadTerrain)
-            :: (SfxTuneDoc.path(), reloadSfxTune)
-            :: Nil))
+        List.flatten(
+               (CutsceneDoc.paths() |> List.map(p -> (p, reloadScenes)))
+            :: (Rooms.paths() |> List.map(p -> (p, reloadRooms)))
+            :: (Sprites.paths() |> List.map(p -> (p, reloadSprites)))
+            :: (  (GameDoc.path(), reloadGame)
+               :: (KindDoc.path(), reloadKind)
+               :: (ThemeDoc.path(), reloadTheme)
+               :: (FloorDoc.path(), reloadFloor)
+               :: (World.terrainPath(), reloadTerrain)
+               :: (SfxTuneDoc.path(), reloadSfxTune)
+               :: Nil)
+            :: Nil)
 
     /// F1: Doc を全部読み直す。
     pub def reloadAll(w: World.World): World.World \ Fs.FileRead =

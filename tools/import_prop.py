@@ -13,15 +13,20 @@
   --erase-hands は文字盤の中心近くの暗い画素を文字盤の色で塗り潰す
   （目盛りは縁に近いので残る）。
 """
-import argparse, json, os, sys
+import argparse, glob, json, os, sys
 
 import numpy as np
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from import_charset import foreground, shrink, ROOT, SPRITE  # 同じ道具を使い回す
+from import_charset import foreground, shrink, ROOT  # 同じ道具を使い回す
+# キャラの絵と違い、物の絵は種類ごとの Doc に散っている（hall / classroom / … / items）。
+# だから「その名前の物がもう居るファイル」を探して、そこへ書き戻す。
 
 PALETTE = os.path.join(ROOT, 'assets', 'kaidan.palette.json')
+SPRITE_DOCS = sorted(glob.glob(os.path.join(ROOT, 'assets', '*.sprite.json')))
+# 新しい物を足すときの行き先（2 種以上の部屋で使い回す物・廊下の物はここ）。
+DEFAULT_DOC = os.path.join(ROOT, 'assets', 'hall.sprite.json')
 DEBUG = os.path.join(ROOT, 'debug')
 # 木の物に使う意味色キー（legend の文字 → キー）。
 WOOD_KEYS = ('frame frameShade wood woodLight woodShade '
@@ -39,9 +44,19 @@ def resolved(keys):
     return out
 
 
+def doc_for(name):
+    """その名前の物が居るスプライト Doc のパス（居なければ既定の行き先）。"""
+    for path in SPRITE_DOCS:
+        if name in json.load(open(path))['sprites']:
+            return path
+    return DEFAULT_DOC
+
+
 def chars_for(keys):
-    """意味色キー → legend の文字（既にある割り当てを使う）。"""
-    legend = json.load(open(SPRITE))['legend']
+    """意味色キー → legend の文字（全 Doc に既にある割り当てを使う）。"""
+    legend = {}
+    for path in SPRITE_DOCS:
+        legend.update(json.load(open(path))['legend'])
     back = {}
     for (ch, key) in legend.items():
         back.setdefault(key, ch)
@@ -182,10 +197,11 @@ def main():
         print('  ' + r)
     if args.dry:
         return
-    doc = json.load(open(SPRITE))
+    target = doc_for(args.name)
+    doc = json.load(open(target))
     doc['sprites'][args.name]['frames'][args.frame] = rows
-    json.dump(doc, open(SPRITE, 'w'), ensure_ascii=False, indent=1)
-    print(f'assets/kaidan.sprite.json の {args.name} を差し替えた')
+    json.dump(doc, open(target, 'w'), ensure_ascii=False, indent=1)
+    print(f'{os.path.relpath(target, ROOT)} の {args.name} を差し替えた')
 
 
 if __name__ == '__main__':

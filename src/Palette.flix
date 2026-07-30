@@ -41,7 +41,7 @@ mod Palette {
     /// 写しを書き出す。読むのは Studio だけなので、走らせるのは開発の手元だけでよい。
     pub def write(): Unit \ IO =
         let (sprites, theme) = run {
-            (PxSpriteDoc.load(World.spritePath()), ThemeDoc.load(ThemeDoc.path()))
+            (Sprites.load(), ThemeDoc.load(ThemeDoc.path()))
         } with Fs.FileRead.runWithIO;
         let text = toJson(entriesOf(sprites, theme));
         run {

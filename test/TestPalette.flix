@@ -8,7 +8,7 @@ mod TestPalette {
     def testPaletteMirrorIsFresh(): Unit \ {Assert, IO} =
         // 食い違ったら `make palette`（`make bake` でも作り直される）。
         let (sprites, theme) = run {
-            (PxSpriteDoc.load(World.spritePath()), ThemeDoc.load(ThemeDoc.path()))
+            (Sprites.load(), ThemeDoc.load(ThemeDoc.path()))
         } with Fs.FileRead.runWithIO;
         let fresh = Palette.toJson(Palette.entriesOf(sprites, theme));
         let onDisk = run { Fs.ReadFile.read(Palette.path()) }
@@ -20,7 +20,7 @@ mod TestPalette {
     def testPaletteCoversEveryLegendName(): Unit \ {Assert, IO} =
         // legend に出てくる名前が全部そろっていること。抜けた名前は Studio が解けず、
         // その色だけ仮色で描かれる（＝ここが痩せると編集画面が嘘をつく）。
-        let sprites = run { PxSpriteDoc.load(World.spritePath()) } with Fs.FileRead.runWithIO;
+        let sprites = run { Sprites.load() } with Fs.FileRead.runWithIO;
         let names = sprites#legend |> Map.valuesOf |> List.distinct;
         let covered = Palette.entriesOf(sprites, ThemeDoc.defaults()) |> List.map(fst);
         Assert.assertEq(expected = (List.length(names), true),

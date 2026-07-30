@@ -1,0 +1,354 @@
+{
+ "version": 1,
+ "note": "巫女風原画とnearest圧縮像を見本に、縮小せず24×32へ直接描き直した5案。黒外周・専用16色・両目・両手・左右の足を固定条件とした。",
+ "entityId": "kaidan.shrineGirl.handdrawn.v1",
+ "palette": {
+  "ink": {
+   "rgb": [
+    0.12156863,
+    0.05490196,
+    0.08627451
+   ]
+  },
+  "hairDeep": {
+   "rgb": [
+    0.25882353,
+    0.10980392,
+    0.15686275
+   ]
+  },
+  "hair": {
+   "rgb": [
+    0.35686275,
+    0.17254902,
+    0.21568627
+   ]
+  },
+  "hairLight": {
+   "rgb": [
+    0.50980392,
+    0.2745098,
+    0.29411765
+   ]
+  },
+  "skin": {
+   "rgb": [
+    1.0,
+    0.83529412,
+    0.6627451
+   ]
+  },
+  "skinShade": {
+   "rgb": [
+    0.89803922,
+    0.59215686,
+    0.41176471
+   ]
+  },
+  "cream": {
+   "rgb": [
+    1.0,
+    0.9372549,
+    0.82745098
+   ]
+  },
+  "creamShade": {
+   "rgb": [
+    0.82352941,
+    0.70980392,
+    0.60392157
+   ]
+  },
+  "navy": {
+   "rgb": [
+    0.15294118,
+    0.2,
+    0.3254902
+   ]
+  },
+  "navyDeep": {
+   "rgb": [
+    0.06666667,
+    0.09019608,
+    0.17254902
+   ]
+  },
+  "navyLight": {
+   "rgb": [
+    0.25490196,
+    0.30980392,
+    0.44313725
+   ]
+  },
+  "red": {
+   "rgb": [
+    0.7254902,
+    0.17254902,
+    0.19215686
+   ]
+  },
+  "redDeep": {
+   "rgb": [
+    0.43529412,
+    0.07843137,
+    0.11372549
+   ]
+  },
+  "redLight": {
+   "rgb": [
+    0.88235294,
+    0.2627451,
+    0.23921569
+   ]
+  },
+  "sock": {
+   "rgb": [
+    0.94117647,
+    0.87058824,
+    0.78039216
+   ]
+  },
+  "shoe": {
+   "rgb": [
+    0.22745098,
+    0.12156863,
+    0.14901961
+   ]
+  }
+ },
+ "legend": {
+  "i": "ink",
+  "h": "hairDeep",
+  "H": "hair",
+  "l": "hairLight",
+  "s": "skin",
+  "S": "skinShade",
+  "c": "cream",
+  "C": "creamShade",
+  "n": "navy",
+  "N": "navyDeep",
+  "L": "navyLight",
+  "r": "red",
+  "R": "redDeep",
+  "q": "redLight",
+  "w": "sock",
+  "b": "shoe"
+ },
+ "sprites": {
+  "faithfulNearest": {
+   "note": "A: nearestの大きな頭と袖を整理し、原画の比率を最も忠実に残す。",
+   "anchor": {
+    "x": 0,
+    "y": 0
+   },
+   "frames": {
+    "front": [
+     "........iHHHHHHi........",
+     ".....iHHHHHHHHHHHicci...",
+     "....iHlllHHHHHHHicccici.",
+     "...iHllHHHHHHHHHHiccCci.",
+     "..iHHHHHHHHHHHHHiccciii.",
+     "..iHHHHHHHHHHHHHHiiiiHi.",
+     ".ihhhhHHHHHHHHHHHHhhhhi.",
+     ".ihhhhhhhhsssshhhhhhhhi.",
+     ".ihhhhHhhsssssshhHhhhhi.",
+     ".ihhhhsscisssscisshhhhi.",
+     "..ihhhssiissssiisshhhi..",
+     "...ihhhSsssRssssShhhi...",
+     "....iHHHssssssssHHHi....",
+     ".....iHHHHHHHHHHHHi.....",
+     ".........icccci.........",
+     ".......inCccccCni.......",
+     ".....innnccccccnnLi.....",
+     "...iNNnnniccccinnnnLi...",
+     "..iNNnnnirqqqqrinnnnni..",
+     ".iNNnnnirrRqqRrrinnnnni.",
+     ".isnnnnirrRRRRrrinnnnsi.",
+     "..SnnnnirrRrrRrrinnnnS..",
+     "...innnirrrrrrrrinnni...",
+     "....innirrrrrrrrinni....",
+     ".....iiiiiiiiiiiiii.....",
+     "........isi..isi........",
+     "........isi..isi........",
+     "........iwi..iwi........",
+     "........iwi..iwi........",
+     ".......iRRRiiRRRi.......",
+     ".......ibbbiibbbi.......",
+     "........iiii.iiii......."
+    ]
+   }
+  },
+  "faceFirst": {
+   "note": "B: 顔窓と瞳を最大化し、身体を短くした可愛さ優先案。",
+   "anchor": {
+    "x": 0,
+    "y": 0
+   },
+   "frames": {
+    "front": [
+     ".......iHHHHHHHHi.......",
+     "....iHHHHHHHHHHHiccci...",
+     "...iHlllllHHHHHiccccici.",
+     "..iHlllHHHHHHHHHicccCci.",
+     ".iHHHHHHHHHHHHHicccciii.",
+     ".iHHHHHHHHHHHHHHHiiiiHi.",
+     ".ihhhhHHHHHHHHHHHHhhhhi.",
+     "iHhhhhhhhhsssshhhhhhhhHi",
+     "iHhhhhhhhsssssshhhhhhhHi",
+     ".ihhhssscisssscissshhhi.",
+     ".iHhhsssiissssiissshhHi.",
+     "..iHhhSssssRsssssShhHi..",
+     "...iHHHHssssssssHHHHi...",
+     ".....iHHHHHHHHHHHHi.....",
+     ".........icccci.........",
+     ".......inCccccCni.......",
+     ".....innnccccccnnLi.....",
+     "...iNNnnniccccinnnnLi...",
+     "..iNNnnnirqqqqrinnnnni..",
+     "..iNNnnirrRqqRrrinnnni..",
+     "..isnnnirrRRRRrrinnnsi..",
+     "...SnnnirrRrrRrrinnnS...",
+     "....innirrrrrrrrinni....",
+     ".....iiirrrrrrrriii.....",
+     "........iiiiiiii........",
+     "........isi..isi........",
+     "........isi..isi........",
+     "........iwi..iwi........",
+     "........iwi..iwi........",
+     ".......iRRRiiRRRi.......",
+     ".......ibbbiibbbi.......",
+     "........iiii.iiii......."
+    ]
+   }
+  },
+  "rm2000": {
+   "note": "C: 頭を小さくし、縦長の胴・短い袖へ寄せたツクール2000案。",
+   "anchor": {
+    "x": 0,
+    "y": 0
+   },
+   "frames": {
+    "front": [
+     "........................",
+     "........................",
+     "........iHHHHHHi.icci...",
+     "......iHHHHHHHHHicccCc..",
+     ".....iHHHHHHHHHHHicccci.",
+     "....iHlllHHHHHHHicccii..",
+     "...iHHHHHHHHHHHHHHHHi...",
+     "...iHHHHHHHHHHHHHHHHi...",
+     "...ihhhhhhsssshhhhhhi...",
+     "...ihhhhhsssssshhhhhi...",
+     "...ihhhssissssisshhhi...",
+     "....iHHssssssssssHHi....",
+     ".....iHSsssRssssSHi.....",
+     "......iHHHHHHHHHHi......",
+     ".......iHHHHHHHHi.......",
+     "..........cccc..........",
+     "........iCccccCi........",
+     "......innccccccnLi......",
+     ".....iNNniccccinnLi.....",
+     ".....iNNirqqqqrinni.....",
+     ".....iNirrRqqRrrini.....",
+     ".....isirrRRRRrrisi.....",
+     "......SirrRrrRrriS......",
+     "......iirrrrrrrrii......",
+     ".......irrrrrrrri.......",
+     ".......iisiiiisii.......",
+     "........isi..isi........",
+     "........iwi..iwi........",
+     "........iwi..iwi........",
+     ".......iRRRiiRRRi.......",
+     ".......ibbbiibbbi.......",
+     "........iiii.iiii......."
+    ]
+   }
+  },
+  "costumeShading": {
+   "note": "D: 羽織の明暗と袴の折り目を強調した衣装優先案。",
+   "anchor": {
+    "x": 0,
+    "y": 0
+   },
+   "frames": {
+    "front": [
+     "........................",
+     "........iHHHHHHi.icci...",
+     ".....iHHHHHHHHHHicccici.",
+     "....iHllllHHHHHHHiccCci.",
+     "...iHllHHHHHHHHHicccii..",
+     "..iHHHHHHHHHHHHHHiiiiHi.",
+     "..hhhhHHHHHHHHHHHHhhhhi.",
+     ".ihhhhhhhsssshhhhhhhhhi.",
+     ".ihhhhHhhssssshhhHhhhhi.",
+     ".ihhhhsscisssscisshhhhi.",
+     "..ihhhssiissssiisshhhi..",
+     "..iHhhhSsssRssssShhhHi..",
+     "...iHHHHHssssssHHHHHi...",
+     "....iHHHHHHHHHHHHHHi....",
+     ".........icccci.........",
+     ".......inCccccCni.......",
+     ".....innnccccccnnLi.....",
+     "....iNNnniccccinnnLi....",
+     "...iNNnnirqqqqrinnnni...",
+     "...iNNnirrRqqRrrinnni...",
+     "...isnnirrRRRRrrinnsi...",
+     "....SnnirrRrrRrrinnS....",
+     "....innirrrrrrrrinni....",
+     ".....inirrrrrrrrini.....",
+     "......iiiiiiiiiiii......",
+     "........isi..isi........",
+     "........isi..isi........",
+     "........iwi..iwi........",
+     "........iwi..iwi........",
+     ".......iRRRiiRRRi.......",
+     ".......ibbbiibbbi.......",
+     "........iiii.iiii......."
+    ]
+   }
+  },
+  "asymmetric": {
+   "note": "E: 前髪で片目を少し隠し、袖と足幅をずらした非対称手打ち案。",
+   "anchor": {
+    "x": 0,
+    "y": 0
+   },
+   "frames": {
+    "front": [
+     "........................",
+     ".......iHHHHHHHi........",
+     ".....iHHHHHHHHHHicci....",
+     "...iHllllHHHHHHiccciCi..",
+     "..iHlllHHHHHHHHHiccccci.",
+     ".iHHHHHHHHHHHHHHHicccii.",
+     ".ihhhhHHHHHHHHHHHHhhhhi.",
+     ".ihhhhhhhhhsssshhhhhhhi.",
+     ".ihhhhhhhhsssssshhhhhhi.",
+     ".ihhhhshhisssscisshhhhi.",
+     ".iHhhhssssssssiisshhhi..",
+     "..iHhhhSsssRssssShhhHi..",
+     "..iHHHHHHssssssHHHHHi...",
+     "...iHHHHHHHHHHHHHHHi....",
+     "....iHHHHicccciHHHi.....",
+     ".......inCccccCni.......",
+     ".....innnccccccnnLi.....",
+     "...iNNnnniccccinnnnLi...",
+     "..iNNnnnirqqqqrinnnnni..",
+     "..iNNnnirrRqqRrrinnnni..",
+     "..isnnnirrRRRRrrinnsi...",
+     "...SnnnirrRrrRrrinnSi...",
+     "....innirrrrrrrrinni....",
+     ".....inirrrrrrrrini.....",
+     "......iiiiiiiiiiii......",
+     ".......isi....isi.......",
+     ".......isi....isi.......",
+     ".......iwi....iwi.......",
+     ".......iwi....iwi.......",
+     "......iRRRi..iRRRi......",
+     "......ibbbi..ibbbi......",
+     ".......iiii...iiii......"
+    ]
+   }
+  }
+ }
+}
